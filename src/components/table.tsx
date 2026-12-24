@@ -3,7 +3,7 @@
 import { ArrowLeft } from "lucide-react";
 import { useEffect, type CSSProperties, type ReactNode } from "react";
 import { Person, Unmasked } from "@/components/person";
-import { HINT_OPTIONS, type HintSetting } from "@/lib/content";
+import { HINT_OPTIONS, type HintStyle } from "@/lib/content";
 import type { ImposterSetting } from "@/lib/rules";
 
 /**
@@ -84,13 +84,13 @@ export function Queue({ people, at }: { people: { id: string; name: string; look
 }
 
 export type RoleInfo =
-  | { role: "civilian"; category: string; word: string }
-  | { role: "imposter"; category: string; word: string; team: string[] };
+  | { role: "civilian"; word: string }
+  | { role: "imposter"; word: string; team: string[]; style?: HintStyle };
 
-export interface SecretText { title: string; label: string; word: string; category?: string; help: string }
+export interface SecretText { title: string; label: string; word: string; help: string }
 
 /** What one player sees on their own. Same layout and picture for everyone, so it gives nothing away from across the table. */
-export function Secret({ look, title, label, word, category, help }: SecretText & { look: number }) {
+export function Secret({ look, title, label, word, help }: SecretText & { look: number }) {
   return (
     <div className="role">
       <Person look={look} className="role-person"/>
@@ -98,7 +98,6 @@ export function Secret({ look, title, label, word, category, help }: SecretText 
       <div className="role-word">
         <p>{label}</p>
         <Big as="p">{word}</Big>
-        {category && <p>Category: {category}</p>}
       </div>
       <p className="role-help">{help}</p>
     </div>
@@ -106,10 +105,10 @@ export function Secret({ look, title, label, word, category, help }: SecretText 
 }
 
 export function roleSecret(info: RoleInfo): SecretText {
-  const { category, word } = info;
+  const { word } = info;
   return info.role === "imposter"
-    ? { title: "You’re an imposter", label: "Your hint", word, category, help: `The others all have the same word. Your hint is close to it. Bluff, and work out what it is.${info.team.length ? ` On your side: ${info.team.join(", ")}.` : ""}` }
-    : { title: "You’re a civilian", label: "The word", word, category, help: "Describe it in one word at a time, without giving it away. Somebody here doesn’t know it." };
+    ? { title: "You’re an imposter", label: info.style ? `Your ${info.style} hint` : "Your hint", word, help: `The others all have the same word. Your hint is close to it. Bluff, and work out what it is.${info.team.length ? ` On your side: ${info.team.join(", ")}.` : ""}` }
+    : { title: "You’re a civilian", label: "The word", word, help: "Describe it in one word at a time, without giving it away. Somebody here doesn’t know it." };
 }
 
 export interface Ballot { voter: string; target: string; look: number }
@@ -179,8 +178,16 @@ export function ImposterSelect({ label = "Imposters", value, onChange }: { label
   );
 }
 
-export function HintSelect({ value, onChange }: { value: HintSetting; onChange: (value: HintSetting) => void }) {
-  return <Choices legend="The imposter’s hint" name="hints" value={value} options={HINT_OPTIONS} onChange={onChange}/>;
+export function HintSelect({ value, onChange }: { value: HintStyle; onChange: (value: HintStyle) => void }) {
+  return (
+    <fieldset className="packs hints">
+      <legend>What kind of hint?</legend>
+      <div>
+        {HINT_OPTIONS.map(({ id, label }) => <button type="button" key={id} aria-pressed={id === value} onClick={() => onChange(id)}>{label}</button>)}
+      </div>
+      <p aria-live="polite">{HINT_OPTIONS.find(({ id }) => id === value)?.line}</p>
+    </fieldset>
+  );
 }
 
 export function Packs({ packs, enabled, onChange }: {

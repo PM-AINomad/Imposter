@@ -4,17 +4,17 @@ import test from "node:test";
 import { SECRET_WORDS, WORD_PAIRS } from "./content";
 import { deal, pickTwist, type Setup, type Twist } from "./one-phone";
 
-const setup = (over: Partial<Setup>): Setup => ({ players: 5, game: "classic", imposters: "auto", hints: "mixed", packs: [], ...over });
+const setup = (over: Partial<Setup>): Setup => ({ players: 5, game: "classic", imposters: "auto", hints: "sensory", packs: [], ...over });
 
 test("classic: imposters get a hint for the word everyone else has", () => {
   for (let players = 3; players <= 12; players += 1) {
     for (let round = 0; round < 50; round += 1) {
       const dealt = deal(setup({ players }), []);
-      const hints = Object.values(SECRET_WORDS.find((word) => word.word === dealt.word)!.hints);
+      const { hints } = SECRET_WORDS.find((word) => word.word === dealt.word)!;
       assert.equal(dealt.secrets.length, players);
       assert.ok(dealt.starter < players);
       dealt.secrets.forEach((secret, seat) => {
-        if (dealt.imposters.includes(seat)) assert.ok(hints.includes(secret));
+        if (dealt.imposters.includes(seat)) assert.equal(secret, hints.sensory);
         else assert.equal(secret, dealt.word);
       });
     }

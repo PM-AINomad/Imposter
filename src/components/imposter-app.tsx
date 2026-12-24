@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Crowd } from "@/components/crowd";
 import { OnePhone } from "@/components/one-phone";
 import { Choices, Screen } from "@/components/table";
+import { useLatestVersion } from "@/components/use-latest-version";
 
 type View = "home" | "one-phone" | "create" | "join";
 type Mode = "remote" | "mixed";
@@ -13,6 +14,28 @@ const MODES = [
   { id: "remote", label: "Everyone has their own phone", line: "In the same room or far apart" },
   { id: "mixed", label: "Some people share a phone", line: "The rest join with the code" },
 ] as const;
+
+function Home({ onPick }: { onPick: (view: View) => void }) {
+  useLatestVersion();
+  return (
+    <main className="home">
+      <Crowd/>
+      <div className="home-panel">
+        <div>
+          <h1 className="home-name">Imposter</h1>
+          <p className="lede">Everyone gets the same secret word. The imposter only gets a hint. Talk it out, then vote.</p>
+        </div>
+        <div className="home-actions">
+          <button className="btn" onClick={() => onPick("one-phone")}>Play on one phone</button>
+          <div className="home-online">
+            <button className="btn btn-quiet" onClick={() => onPick("create")}>Play online</button>
+            <button className="btn btn-quiet" onClick={() => onPick("join")}>Join a game</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+}
 
 export default function ImposterApp() {
   const router = useRouter();
@@ -52,24 +75,7 @@ export default function ImposterApp() {
 
   if (view === "one-phone") return <OnePhone onHome={() => setView("home")}/>;
 
-  if (view === "home") return (
-    <main className="home">
-      <Crowd/>
-      <div className="home-panel">
-        <div>
-          <h1 className="home-name">Imposter</h1>
-          <p className="lede">Everyone gets the same secret word. The imposter only gets a hint. Talk it out, then vote.</p>
-        </div>
-        <div className="home-actions">
-          <button className="btn" onClick={() => setView("one-phone")}>Play on one phone</button>
-          <div className="home-online">
-            <button className="btn btn-quiet" onClick={() => setView("create")}>Play online</button>
-            <button className="btn btn-quiet" onClick={() => setView("join")}>Join a game</button>
-          </div>
-        </div>
-      </div>
-    </main>
-  );
+  if (view === "home") return <Home onPick={setView}/>;
 
   const joining = view === "join";
   const ready = Boolean(name.trim()) && (!joining || joinCode.length >= 4);

@@ -1,4 +1,4 @@
-import type { HintSetting } from "./content";
+import type { HintStyle } from "./content";
 import type { ImposterSetting } from "./rules";
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "../../convex/_generated/api";
@@ -69,7 +69,7 @@ export interface RemoteRoomView {
     settings: {
       voiceEnabled?: boolean;
       imposterCount?: ImposterSetting;
-      hintPersonality?: HintSetting;
+      hintPersonality?: HintStyle;
       enabledGroups?: string[];
     };
   };
@@ -96,7 +96,7 @@ export interface RemoteRoomView {
 
 export interface RemoteSettings {
   imposterCount?: ImposterSetting;
-  hintPersonality?: HintSetting;
+  hintPersonality?: HintStyle;
   voiceEnabled?: boolean;
   enabledGroups?: string[];
 }

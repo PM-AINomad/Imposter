@@ -36,10 +36,9 @@ const VOICE_MODES = [
 
 function roleInfo(role: PrivateRole, players: RemoteRoomView["players"]): RoleInfo | null {
   if (!role) return null;
-  if (role.role === "civilian") return { role: "civilian", category: role.secret.category, word: role.secret.answer };
+  if (role.role === "civilian") return { role: "civilian", word: role.secret.answer };
   return {
     role: "imposter",
-    category: role.category,
     word: role.hint,
     team: role.fellowImposterIds.map((id) => players.find((player) => player._id === id)?.name ?? "Unknown player"),
   };
@@ -296,7 +295,7 @@ export default function RemoteGame() {
         {isHost && (
           <details className="settings">
             <summary>
-              <span><strong>Game settings</strong><small>{estimatedImposters} {estimatedImposters === 1 ? "imposter" : "imposters"}, {enabledGroups.length ? enabledGroups.length : "all"} word packs</small></span>
+              <span><strong>Game settings</strong><small>{estimatedImposters} {estimatedImposters === 1 ? "imposter" : "imposters"}, {settings.hintPersonality ?? "classic"} hints, {enabledGroups.length ? enabledGroups.length : "all"} word packs</small></span>
               <ChevronDown size={22} aria-hidden="true"/>
             </summary>
             <div className="settings-body">
@@ -505,7 +504,6 @@ export default function RemoteGame() {
             <p className="lede">Guess the word and the imposters still win.</p>
           </div>
           {guessRole && <dl className="facts" style={{ margin: 0 }}>
-            <div><dt>Category</dt><dd>{guessRole.category}</dd></div>
             <div><dt>Your hint</dt><dd>{guessRole.word}</dd></div>
           </dl>}
           <label className="field">What’s the secret word?

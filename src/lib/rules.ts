@@ -6,6 +6,16 @@ export const ROUNDS_PER_GAME = 3;
 export type ImposterSetting = "auto" | 1 | 2 | 3;
 
 /**
+ * Draws who speaks first, redrawing once if it is an imposter. Going first is
+ * the hardest seat for someone who doesn't know the word, but it still happens
+ * now and then, so the first speaker is never proven innocent.
+ */
+export function pickStarter<T>(draw: () => T, isImposter: (player: T) => boolean): T {
+  const first = draw();
+  return isImposter(first) ? draw() : first;
+}
+
+/**
  * How many imposters to deal. Auto gives 1 for up to 5 players, 2 for up to 8
  * and 3 above that. A host's pick never makes them more than half the table.
  */

@@ -1,5 +1,5 @@
-import { getHint, pickFresh, SECRET_WORDS, WORD_PAIRS, type HintSetting } from "./content";
-import { imposterCount, type ImposterSetting } from "./rules";
+import { pickFresh, SECRET_WORDS, WORD_PAIRS, type HintStyle } from "./content";
+import { imposterCount, pickStarter, type ImposterSetting } from "./rules";
 
 /** The games for one phone. Each is a different way of dealing the secrets. */
 export const GAMES = [
@@ -15,7 +15,7 @@ export interface Setup {
   players: number;
   game: Game;
   imposters: ImposterSetting;
-  hints: HintSetting;
+  hints: HintStyle;
   packs: string[];
 }
 
@@ -23,7 +23,6 @@ export interface Deal {
   /** Remembered so the word is not dealt again. */
   id: string;
   game: Game;
-  category: string;
   /** What everyone but the imposters sees. */
   word: string;
   /** What each player sees: the word, a hint, or the odd word in Undercover. */
@@ -58,7 +57,7 @@ export function pickTwist(players: number, last?: Twist): Twist {
 export function deal(setup: Setup, played: readonly string[], last?: Twist): Deal {
   const { players, game } = setup;
   const seats = Array.from({ length: players }, (_, seat) => seat);
-  const starter = Math.floor(Math.random() * players);
+  const anySeat = () => Math.floor(Math.random() * players);
   const seatImposters = (count: number) => shuffled(seats).slice(0, count).sort((a, b) => a - b);
 
   if (game === "undercover") {
@@ -66,13 +65,13 @@ export function deal(setup: Setup, played: readonly string[], last?: Twist): Dea
     const [word, odd] = shuffled(pair.words);
     const imposters = seatImposters(imposterCount(setup.imposters, players));
     const secrets = seats.map((seat) => imposters.includes(seat) ? odd : word);
-    return { id: pair.id, game, category: pair.category, word, secrets, imposters, starter };
+    return { id: pair.id, game, word, secrets, imposters, starter: anySeat() };
   }
 
   const secret = pickFresh(SECRET_WORDS, played, setup.packs);
   const twist = game === "wild" ? pickTwist(players, last) : undefined;
   const count = twist ? { one: 1, two: 2, none: 0, everyone: players }[twist] : imposterCount(setup.imposters, players);
   const imposters = seatImposters(count);
-  const secrets = seats.map((seat) => imposters.includes(seat) ? getHint(secret, setup.hints) : secret.word);
-  return { id: secret.id, game, category: secret.category, word: secret.word, secrets, imposters, starter, twist };
+  const secrets = seats.map((seat) => imposters.includes(seat) ? secret.hints[setup.hints] : secret.word);
+  return { id: secret.id, game, word: secret.word, secrets, imposters, starter: pickStarter(anySeat, (seat) => imposters.includes(seat)), twist };
 }

@@ -4,7 +4,7 @@ import { Check, ChevronDown, Eye, EyeOff, Minus, Plus } from "lucide-react";
 import { useState, type CSSProperties } from "react";
 import { Person } from "@/components/person";
 import { Big, Choices, HintSelect, ImposterSelect, Packs, Screen, Secret, Token, roleSecret, type SecretText } from "@/components/table";
-import { HINT_OPTIONS, WORD_PACKS } from "@/lib/content";
+import { HINT_OPTIONS, WORD_PACKS, type HintStyle } from "@/lib/content";
 import { deal as dealGame, GAMES, type Deal, type Setup } from "@/lib/one-phone";
 import { imposterCount, MAX_PLAYERS, MIN_PLAYERS, ROUNDS_PER_GAME } from "@/lib/rules";
 
@@ -39,7 +39,7 @@ function loadSetup(): Setup {
 const nameOf = (seat: number) => `Player ${seat + 1}`;
 const seatsOf = (count: number) => Array.from({ length: count }, (_, seat) => seat);
 
-function secretFor(deal: Deal, seat: number): SecretText {
+function secretFor(deal: Deal, seat: number, style: HintStyle): SecretText {
   const word = deal.secrets[seat];
   // Undercover says the same to everyone: the odd one out has to work it out.
   if (deal.game === "undercover") return {
@@ -49,10 +49,10 @@ function secretFor(deal: Deal, seat: number): SecretText {
   const role = deal.imposters.includes(seat) ? "imposter" : "civilian";
   if (deal.game === "classic") {
     const team = deal.imposters.filter((other) => other !== seat).map(nameOf);
-    return roleSecret(role === "imposter" ? { role, category: deal.category, word, team } : { role, category: deal.category, word });
+    return roleSecret(role === "imposter" ? { role, word, team, style } : { role, word });
   }
   return {
-    ...roleSecret({ role, category: deal.category, word, team: [] }),
+    ...roleSecret({ role, word, team: [], style }),
     help: role === "imposter"
       ? "Your hint is close to the word. Bluff, and listen: you may not be the only one."
       : "Describe it without giving it away. There might be one imposter, more, or none at all.",
@@ -114,6 +114,7 @@ export function OnePhone({ onHome }: { onHome: () => void }) {
           <button type="button" aria-label="One more player" disabled={setup.players >= MAX_PLAYERS} onClick={() => change({ players: setup.players + 1 })}><Plus size={28} strokeWidth={3} aria-hidden="true"/></button>
         </div>
         <Choices legend="Which game?" name="game" value={setup.game} options={GAMES} onChange={(game) => change({ game })}/>
+        {setup.game !== "undercover" && <HintSelect value={setup.hints} onChange={(hints) => change({ hints })}/>}
         <details className="settings">
           <summary>
             <span><strong>Settings</strong><small>{summary[0].toUpperCase() + summary.slice(1)}</small></span>
@@ -121,7 +122,6 @@ export function OnePhone({ onHome }: { onHome: () => void }) {
           </summary>
           <div className="settings-body">
             {setup.game !== "wild" && <ImposterSelect label={setup.game === "undercover" ? "People with the odd word" : "Imposters"} value={setup.imposters} onChange={(imposters) => change({ imposters })}/>}
-            {setup.game !== "undercover" && <HintSelect value={setup.hints} onChange={(hints) => change({ hints })}/>}
             <Packs packs={WORD_PACKS} enabled={setup.packs} onChange={(packs) => change({ packs })}/>
           </div>
         </details>
@@ -174,7 +174,7 @@ export function OnePhone({ onHome }: { onHome: () => void }) {
       <Screen key={`secret-${seat}`} ground="private" center status={nameOf(seat)} actions={
         <button className="btn" onClick={() => { setSeen((all) => all.includes(seat) ? all : [...all, seat]); setStep("board"); }}><EyeOff size={22} aria-hidden="true"/>Got it, hide it</button>
       }>
-        <Secret look={seat} {...secretFor(deal, seat)}/>
+        <Secret look={seat} {...secretFor(deal, seat, setup.hints)}/>
       </Screen>
     );
   }

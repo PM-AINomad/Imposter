@@ -4,14 +4,11 @@ import { WORD_LIST } from "../data/words";
 /** Three ways of putting the same hint, all about as close to the word. */
 export const HINT_STYLES = ["classic", "storyteller", "sensory"] as const;
 export type HintStyle = (typeof HINT_STYLES)[number];
-/** "mixed" picks a style at random every game. */
-export type HintSetting = HintStyle | "mixed";
 
-export const HINT_OPTIONS: readonly { id: HintSetting; label: string; line: string }[] = [
-  { id: "classic", label: "Classic", line: "Something linked to the word" },
+export const HINT_OPTIONS: readonly { id: HintStyle; label: string; line: string }[] = [
+  { id: "classic", label: "Classic", line: "Something that goes with the word" },
   { id: "storyteller", label: "Storyteller", line: "Where or when you’d come across it" },
-  { id: "sensory", label: "Sensory", line: "How it looks, sounds, feels or tastes" },
-  { id: "mixed", label: "Mixed", line: "A different kind each game" },
+  { id: "sensory", label: "Sensory", line: "How it looks, sounds, feels, smells or tastes" },
 ];
 
 interface Entry { readonly id: string; readonly category: string }
@@ -74,10 +71,6 @@ export function pickFresh<T extends Entry>(entries: readonly T[], played: readon
   const resting = played.slice(-3).map((id) => id.split(":")[0]);
   const rested = available.filter((entry) => !resting.includes(entry.category));
   return pick(rested.length > 0 ? rested : available);
-}
-
-export function getHint(word: SecretWord, setting: HintSetting): string {
-  return word.hints[setting === "mixed" ? pick(HINT_STYLES) : setting];
 }
 
 /** Lower case letters and digits only, without "a", "an" or "the" in front. */

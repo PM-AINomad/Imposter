@@ -2,8 +2,8 @@ import type { GenericMutationCtx, GenericQueryCtx } from "convex/server";
 import { v } from "convex/values";
 import type { DataModel, Id } from "./_generated/dataModel";
 
-import { getHint, guessIsRight, pickFresh, SECRET_WORDS, WORD_PACKS, type HintSetting } from "../src/lib/content";
-import { imposterCount, ROUNDS_PER_GAME, type ImposterSetting } from "../src/lib/rules";
+import { guessIsRight, pickFresh, SECRET_WORDS, WORD_PACKS, type HintStyle } from "../src/lib/content";
+import { imposterCount, pickStarter, ROUNDS_PER_GAME, type ImposterSetting } from "../src/lib/rules";
 import { mutation, query } from "./_generated/server";
 
 type Phase = "lobby" | "reveal" | "clues" | "round-break" | "vote" | "vote-reveal" | "guess" | "recap";
@@ -29,7 +29,7 @@ interface PlayerDoc {
 
 interface RoomSettings {
   imposterCount?: ImposterSetting;
-  hintPersonality?: HintSetting;
+  hintPersonality?: HintStyle;
   voiceEnabled?: boolean;
   enabledGroups?: string[];
 }
@@ -353,13 +353,13 @@ export const startRound = mutation({
       wordId: word.id,
       answer: word.word,
       category: word.category,
-      imposterHint: getHint(word, room.settings.hintPersonality ?? "classic"),
+      imposterHint: word.hints[room.settings.hintPersonality ?? "classic"] ?? word.hints.classic,
     };
     const round: RoundState = {
       number: 1,
       phase: "reveal",
       roles,
-      speakingOrder: shuffled(players.map((player) => String(player._id))),
+      speakingOrder: pickStarter(() => shuffled(roleOrder), ([first]) => imposters.has(first)),
       revealedBy: [],
       clueRound: 1,
       clues: {},
