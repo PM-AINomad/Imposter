@@ -1,0 +1,13 @@
+{
+  "name": "Imposter — Find the fake",
+  "short_name": "Imposter",
+  "description": "A social deduction word game for friends near and far.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090304",
+  "theme_color": "#e11d2e",
+  "orientation": "portrait-primary",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
