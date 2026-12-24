@@ -13,7 +13,7 @@ Imposter is a social deduction word game. Civilians all see the same secret word
 A real parlour game that happens to live on a phone. The phone deals secrets and keeps score; the game happens in the room.
 
 ## Operating context
-- Pass-the-phone play: a role must never be visible by accident, and whose turn it is must be readable from a metre away.
+- Pass-the-phone play: pick a number of players, no names and no typing. The phone deals the secrets and does the reveal; talking, voting and the last guess happen out loud. A role must never be visible by accident, and whose turn it is must be readable from a metre away.
 - Online rooms: joined by a six-character code, with optional voice and text chat.
 - Installable web app, portrait phone first; also used on laptops.
 

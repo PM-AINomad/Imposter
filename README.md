@@ -4,7 +4,8 @@ A mobile-first social deduction PWA for remote, pass-the-phone, and mixed play.
 
 ## Included
 
-- Complete hotseat game loop: private reveals, randomized speaking order, voting, final guess, recap, and rematch
+- One-phone game with no typing: choose how many are playing, everyone taps their number to see their word, talk and vote out loud, then reveal the imposter
+- Online game loop: private reveals, speaking order, voting, final guess, recap, and rematch
 - About 470 everyday words in 13 packs, each with three hand-written hints (close, medium, vague) in `src/data/words.ts`; the rules for a good line are at the top of that file
 - Auto difficulty that moves between the three hints as the imposters win or lose
 - One to three Imposters with automatic scaling
