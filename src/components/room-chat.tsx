@@ -16,11 +16,11 @@ export function RoomChat({
   onError: (message: string) => void;
 }) {
   const [draft, setDraft] = useState("");
-  const end = useRef<HTMLDivElement>(null);
+  const log = useRef<HTMLDivElement>(null);
   const messages = view.messages ?? [];
 
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "nearest" });
+    log.current?.scrollTo({ top: log.current.scrollHeight });
   }, [messages.length]);
 
   const send = (event: FormEvent) => {
@@ -34,32 +34,18 @@ export function RoomChat({
   };
 
   return (
-    <section className="glass card room-chat" aria-label="Room chat">
-      <span className="eyebrow">Room chat</span>
-      <div className="chat-log">
-        {messages.length === 0 ? (
-          <p className="muted">Talk here while you play. Everyone in the room can read it.</p>
-        ) : (
-          messages.map((message) => (
-            <p key={message._id}>
-              <strong>{message.playerName}</strong>
-              <span>{message.body}</span>
-            </p>
-          ))
+    <section className="chat" aria-label="Room chat">
+      <h2 className="subtitle">Chat</h2>
+      {messages.length === 0
+        ? <p className="chat-empty">Nothing yet. Everyone in the game can read what you write here.</p>
+        : (
+          <div className="chat-log" role="log" tabIndex={0} ref={log}>
+            {messages.map((message) => <p key={message._id}><strong>{message.playerName}</strong>{message.body}</p>)}
+          </div>
         )}
-        <div ref={end} />
-      </div>
-      <form className="chat-form" onSubmit={send}>
-        <input
-          className="input"
-          value={draft}
-          maxLength={200}
-          placeholder="Message the room"
-          onChange={(event) => setDraft(event.target.value)}
-        />
-        <button className="btn btn-secondary" disabled={!draft.trim()} type="submit">
-          Send
-        </button>
+      <form className="field-row" onSubmit={send}>
+        <input className="input" aria-label="Message" value={draft} maxLength={200} placeholder="Message everyone" autoComplete="off" onChange={(event) => setDraft(event.target.value)}/>
+        <button className="btn btn-quiet btn-small" disabled={!draft.trim()} type="submit">Send</button>
       </form>
     </section>
   );

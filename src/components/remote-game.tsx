@@ -1,29 +1,13 @@
 "use client";
 
-import {
-  ArrowLeft,
-  Check,
-  ChevronRight,
-  Crown,
-  Eye,
-  EyeOff,
-  Headphones,
-  Mic,
-  Plus,
-  Radio,
-  RotateCcw,
-  Share2,
-  Users,
-  VenetianMask,
-  Vote,
-  X,
-} from "lucide-react";
+import { ChevronDown, Eye, EyeOff, Plus, Share2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
 import { VoiceRoom, type VoicePreference } from "@/components/voice-room";
 import { RoomChat } from "@/components/room-chat";
-import { VoteBallots } from "@/components/vote-ballots";
+import { Fruit } from "@/components/fruit";
+import { Ballots, Big, Choices, Packs, Queue, Result, RoleSecret, Screen, Token, Verdict, type RoleInfo } from "@/components/table";
 import { recordCareer, rememberHintGame } from "@/lib/career";
 import { CONTENT_GROUPS } from "@/lib/content";
 import { HINT_PERSONALITIES } from "@/lib/personalities";
@@ -47,70 +31,21 @@ function message(error: unknown) {
   return error instanceof Error ? error.message.replace(/^.*?Uncaught Error:\s*/u, "") : "Something went wrong";
 }
 
-function Brand({ status, onLeave }: { status?: string; onLeave?: () => void }) {
-  return (
-    <div className="topbar">
-      <div className="brand">
-        <span className="brand-mark"><VenetianMask size={19}/></span>
-        <span className="display">IMPOSTER</span>
-      </div>
-      <div style={{display:"flex",alignItems:"center",gap:8}}>
-        {status && <span className="pill"><span className="dot"/>{status}</span>}
-        {onLeave && <button className="btn btn-secondary" style={{minHeight:40,padding:"0 12px"}} onClick={onLeave}><ArrowLeft size={16}/>Home</button>}
-      </div>
-    </div>
-  );
-}
+const VOICE_MODES = [
+  { id: "push", label: "Hold to talk", line: "Your mic is off until you hold the button" },
+  { id: "open", label: "Open mic", line: "Everyone hears you all the time" },
+  { id: "listen", label: "Listen only", line: "Your mic stays off" },
+] as const;
 
-function PhaseBar({ phase }: { phase: string }) {
-  const phases = ["reveal", "clues", "vote", "vote-reveal", "guess", "recap"];
-  const at = Math.max(0, phases.indexOf(phase === "round-break" ? "clues" : phase));
-  return (
-    <div className="phase" aria-label={`Step ${at + 1} of 6`}>
-      {phases.map((item, index) => <span className={index <= at ? "on" : ""} key={item}/>)}
-    </div>
-  );
-}
-
-function PlayerName({ view, id }: { view: RemoteRoomView; id: string | null }) {
-  return <>{view.players.find((player) => player._id === id)?.name ?? "Unknown player"}</>;
-}
-
-function RoleCard({
-  role,
-  playerName,
-  players,
-}: {
-  role: PrivateRole;
-  playerName: string;
-  players: RemoteRoomView["players"];
-}) {
-  return (
-    <div>
-      <span className="eyebrow">{playerName} is {role?.role === "imposter" ? "an" : "a"}</span>
-      <h1 className={`display role-name ${role?.role === "imposter" ? "imposter" : "civilian"}`}>
-        {role?.role === "imposter" ? "IMPOSTER" : "CIVILIAN"}
-      </h1>
-      {role?.role === "civilian" ? (
-        <>
-          <p className="category">{role.secret.category}</p>
-          <div className="display secret">{role.secret.answer}</div>
-          <p className="muted">Describe it without giving it away.</p>
-        </>
-      ) : role?.role === "imposter" ? (
-        <>
-          <p className="category">{role.category}</p>
-          <div className="display secret">{role.hint}</div>
-          <p className="muted">Hint from {role.category}. It is not the secret. Don&apos;t say this hint out loud.</p>
-          {role.fellowImposterIds.length > 0 && (
-            <p className="muted">Your team: {role.fellowImposterIds.map((id) => players.find((player) => player._id === id)?.name).join(", ")}</p>
-          )}
-        </>
-      ) : (
-        <p className="muted">Loading role…</p>
-      )}
-    </div>
-  );
+function roleInfo(role: PrivateRole, players: RemoteRoomView["players"]): RoleInfo | null {
+  if (!role) return null;
+  if (role.role === "civilian") return { role: "civilian", category: role.secret.category, word: role.secret.answer };
+  return {
+    role: "imposter",
+    category: role.category,
+    word: role.hint,
+    team: role.fellowImposterIds.map((id) => players.find((player) => player._id === id)?.name ?? "Unknown player"),
+  };
 }
 
 export default function RemoteGame() {
@@ -133,6 +68,12 @@ export default function RemoteGame() {
   const [localName, setLocalName] = useState("");
   const [actingAs, setActingAs] = useState<string | null>(null);
   const [peekWord, setPeekWord] = useState(false);
+  const [toast, setToast] = useState("");
+
+  const notify = (text: string) => {
+    setToast(text);
+    window.setTimeout(() => setToast(""), 1800);
+  };
 
   const saveCredentials = useCallback((next: RoomCredentials) => {
     sessionStorage.setItem(CREDENTIALS_KEY, JSON.stringify(next));
@@ -273,53 +214,39 @@ export default function RemoteGame() {
     router.push("/");
   };
 
+  const problem = error ? <p className="error" role="alert">{error}</p> : null;
+
   if (!initialized || (credentials && !view)) {
     return (
-      <main className="app-shell"><div className="frame">
-        <Brand status="Connecting" onLeave={leave}/>
-        <div className="glass card" style={{textAlign: "center", paddingBlock: 48}}>
-          <Radio size={36} color="#ff6b6b"/>
-          <h1 className="display" style={{fontSize: 38}}>Joining the room…</h1>
-          <p className="muted">Securing your private seat.</p>
-          {error && <p className="error-text" role="alert">{error}</p>}
-          <button className="btn btn-ghost full" onClick={leave}><ArrowLeft size={17}/>Cancel</button>
-        </div>
-      </div></main>
+      <Screen key="connecting" center onLeave={leave} leaveLabel="Cancel">
+        <div className="pass-fruit"><Fruit/></div>
+        <h1 className="title">Finding your seat…</h1>
+        {problem}
+      </Screen>
     );
   }
 
   if (!credentials || !view) {
+    const ready = Boolean(setupName.trim()) && (setupMode === "create" || setupCode.length >= 4);
     return (
-      <main className="app-shell"><div className="frame">
-        <Brand onLeave={() => router.push("/")}/>
-        <div style={{margin: "30px 0"}}>
-          <span className="eyebrow">Remote room</span>
-          <h1 className="display" style={{fontSize: 44, margin: "8px 0"}}>Play from your own phone.</h1>
-        </div>
-        <form className="stack" onSubmit={connect}>
-          <div className="grid-2">
-            <button type="button" className={`mode-card ${setupMode === "create" ? "selected" : ""}`} onClick={() => setSetupMode("create")}>
-              <VenetianMask size={21}/><strong>Create</strong><small>Host a new room</small>
-            </button>
-            <button type="button" className={`mode-card ${setupMode === "join" ? "selected" : ""}`} onClick={() => setSetupMode("join")}>
-              <Users size={21}/><strong>Join</strong><small>Use an invite code</small>
-            </button>
-          </div>
-          <input className="input" value={setupName} onChange={(event) => setSetupName(event.target.value)} placeholder="Your name" maxLength={30}/>
+      <form onSubmit={connect}>
+        <Screen key="connect" onLeave={() => router.push("/")} leaveLabel="Back" actions={<>
+          {problem}
+          <button className="btn" disabled={busy || !ready}>{busy ? "Connecting…" : setupMode === "create" ? "Create the game" : "Join the game"}</button>
+          <button type="button" className="btn btn-text" onClick={() => setSetupMode(setupMode === "create" ? "join" : "create")}>{setupMode === "create" ? "I have a code" : "Start a new game instead"}</button>
+        </>}>
+          <h1 className="title">{setupMode === "create" ? "Start an online game" : "Join a game"}</h1>
           {setupMode === "join" && (
-            <input className="input display code-input" value={setupCode} onChange={(event) => setSetupCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/gu, "").slice(0, 6))} placeholder="ROOM CODE" maxLength={6}/>
+            <label className="field">Game code
+              <input className="input input-code" value={setupCode} onChange={(event) => setSetupCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/gu, "").slice(0, 6))} placeholder="ABC123" maxLength={6} autoCapitalize="characters" autoComplete="off" spellCheck={false}/>
+            </label>
           )}
-          <div className="grid-2">
-            <button type="button" className={`mode-card ${voiceMode === "open" ? "selected" : ""}`} onClick={() => setVoiceMode("open")}><Mic size={20}/><strong>Open mic</strong><small>Talk freely</small></button>
-            <button type="button" className={`mode-card ${voiceMode === "push" ? "selected" : ""}`} onClick={() => setVoiceMode("push")}><Radio size={20}/><strong>Push to talk</strong><small>Speak when ready</small></button>
-            <button type="button" className={`mode-card ${voiceMode === "listen" ? "selected" : ""}`} onClick={() => setVoiceMode("listen")}><Headphones size={20}/><strong>Listen only</strong><small>Keep your mic off</small></button>
-          </div>
-          <button className="btn btn-primary full" disabled={busy || !setupName.trim() || (setupMode === "join" && setupCode.length < 4)}>
-            {busy ? "Connecting…" : setupMode === "create" ? "Create room" : "Join room"}<ChevronRight size={18}/>
-          </button>
-          {error && <p className="error-text" role="alert">{error}</p>}
-        </form>
-      </div></main>
+          <label className="field">Your name
+            <input className="input" value={setupName} onChange={(event) => setSetupName(event.target.value)} maxLength={30} autoComplete="given-name"/>
+          </label>
+          <Choices legend="Voice chat" name="voice" value={voiceMode} options={VOICE_MODES} onChange={setVoiceMode}/>
+        </Screen>
+      </form>
     );
   }
 
@@ -327,125 +254,88 @@ export default function RemoteGame() {
   const round = view.round;
   const isHost = view.isHost || Boolean(credentials.hostToken);
   const playerById = new Map(view.players.map((player) => [player._id, player]));
+  const nameOf = (id: string | null) => (id && playerById.get(id)?.name) || "Unknown player";
+  const seating = [...view.players].sort((a, b) => a.joinedAt - b.joinedAt || a._id.localeCompare(b._id)).map((player) => player._id);
+  const varietyOf = (id: string) => Math.max(0, seating.indexOf(id));
   const controlledIds = [meId, ...view.hotseatPlayerIds];
   const shareRoom = async () => {
     const url = `${window.location.origin}/remote?code=${view.room.code}`;
-    const text = `Join my Imposter room: ${view.room.code}`;
+    const text = `Join my Imposter game: ${view.room.code}`;
     if (navigator.share) await navigator.share({title: "Imposter", text, url});
-    else await navigator.clipboard.writeText(`${text}\n${url}`);
+    else { await navigator.clipboard.writeText(`${text}\n${url}`); notify("Invite copied"); }
   };
   const chat = (
-    <RoomChat view={view} client={client} credentials={credentials} onError={setError}/>
+    <RoomChat key="chat" view={view} client={client} credentials={credentials} onError={setError}/>
   );
 
   if (view.room.phase === "lobby") {
-    const enabledGroups = view.room.settings.enabledGroups ?? [];
+    const settings = view.room.settings;
+    const enabledGroups = settings.enabledGroups ?? [];
+    const missing = 3 - view.players.length;
     const estimatedImposters = resolveImposterCount(
-      view.room.settings.imposterCount === "auto" || view.room.settings.imposterCount === undefined
+      settings.imposterCount === "auto" || settings.imposterCount === undefined
         ? "auto"
-        : (Math.min(3, Number(view.room.settings.imposterCount)) as 1 | 2 | 3),
+        : (Math.min(3, Number(settings.imposterCount)) as 1 | 2 | 3),
       Math.max(3, view.players.length),
     );
+    const addLocal = () => {
+      if (!localName.trim()) return;
+      void act(async () => { await client.addHotseat(credentials, localName.trim()); setLocalName(""); });
+    };
     return (
-      <main className="app-shell"><div className="frame">
-        <Brand status="Lobby" onLeave={leave}/>
-        <div className="glass card invite-card">
-          <div><span className="eyebrow">Invite code</span><div className="display room-code">{view.room.code}</div></div>
-          <button className="btn btn-secondary" onClick={shareRoom}><Share2 size={17}/>Invite</button>
+      <Screen key="lobby" onLeave={leave} status={`${view.players.length} of 12`} toast={toast} actions={<>
+        {problem}
+        {isHost
+          ? <button className="btn" disabled={busy || missing > 0} onClick={() => void act(() => client.start(credentials))}>{missing > 0 ? `Waiting for ${missing} more` : "Deal the words"}</button>
+          : <div className="waiting" role="status"><div><strong>Waiting for the host to start</strong><small>The game opens here by itself.</small></div></div>}
+      </>}>
+        <div className="invite">
+          <div><p>Game code</p><h1 className="code">{view.room.code}</h1></div>
+          <button className="btn btn-small" onClick={shareRoom}><Share2 size={18} aria-hidden="true"/>Invite</button>
         </div>
-        <div className="glass card" style={{marginBottom: 16}}>
-          <div className="section-heading">
-            <div><span className="eyebrow">Players</span><h1 className="display section-title">{view.players.length} in the room</h1></div>
-            <span className="pill">{view.players.length >= 3 ? `${estimatedImposters} imposter${estimatedImposters > 1 ? "s" : ""}` : "Need 3"}</span>
-          </div>
-          <div style={{marginTop: 10}}>
-            {view.players.map((player) => (
-              <div className="player-row" key={player._id}>
-                <div className="avatar">{player.name[0]?.toUpperCase()}</div>
-                <div className="player-meta">
-                  <strong>{player.name}</strong>
-                  <div className="muted player-caption">
-                    {player._id === meId ? "You · " : ""}
-                    {player.connection === "hotseat" ? "On this phone" : player.connected ? "On their phone" : "Disconnected"}
-                  </div>
-                </div>
-                {isHost && player._id === meId && <Crown size={17} color="#ff5a5a"/>}
-                {isHost && player._id !== meId && (
-                  <button className="btn btn-ghost" style={{padding: 5, minHeight: 30}} onClick={() => void act(() => client.removePlayer(credentials, player._id))}>
-                    <X size={16}/>
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-          {isHost && view.players.length < 12 && (
-            <div style={{display: "flex", gap: 8, marginTop: 12}}>
-              <input className="input" value={localName} onChange={(event) => setLocalName(event.target.value)} onKeyDown={(event) => event.key === "Enter" && localName.trim() && void act(async () => { await client.addHotseat(credentials, localName.trim()); setLocalName(""); })} placeholder="Add a local player"/>
-              <button className="btn btn-secondary" onClick={() => localName.trim() && void act(async () => { await client.addHotseat(credentials, localName.trim()); setLocalName(""); })}><Plus size={18}/></button>
-            </div>
-          )}
-        </div>
-        {isHost ? (
-          <>
-            <div className="glass card stack" style={{marginBottom: 16}}>
-              <span className="eyebrow">Room settings</span>
-              <p className="muted" style={{fontSize: 13, margin: 0}}>Three speaking rounds, then one vote. Hints stay in the category, like soap for a toothbrush. If the Imposters keep getting away, the next hint gets harder. If they keep getting caught, it gets easier.</p>
-              <div className="grid-2">
-                <label><span className="muted player-caption">Imposters</span><select className="input" value={String(view.room.settings.imposterCount ?? "auto")} onChange={(event) => void act(() => client.settings(credentials, {imposterCount: event.target.value === "auto" ? "auto" : Number(event.target.value)}))}><option value="auto">Auto</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
-                <label><span className="muted player-caption">Hint style</span><select className="input" value={view.room.settings.hintPersonality ?? "mixed"} onChange={(event) => void act(() => client.settings(credentials, {hintPersonality: event.target.value as "mixed" | "classic" | "detective" | "sensory" | "storyteller" | "chaotic" | "cryptic"}))}><option value="mixed">Mixed</option>{HINT_PERSONALITIES.filter((item) => item.id !== "mixed").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-              </div>
-              <div className="grid-2">
-                <label><span className="muted player-caption">Hint strength</span><select className="input" value={view.room.settings.difficultyMode ?? "auto"} onChange={(event) => void act(() => client.settings(credentials, {difficultyMode: event.target.value as "auto" | "strong" | "balanced" | "indirect"}))}><option value="auto">Auto</option><option value="strong">Strong</option><option value="balanced">Balanced</option><option value="indirect">Indirect</option></select></label>
-                <label><span className="muted player-caption">Room voice</span><select className="input" value={view.room.settings.voiceEnabled === false ? "off" : "on"} onChange={(event) => void act(() => client.settings(credentials, {voiceEnabled: event.target.value === "on"}))}><option value="on">On</option><option value="off">Off</option></select></label>
-              </div>
-              {view.room.settings.voiceEnabled !== false && view.me.connection === "remote" && (
-                <div className="grid-2">
-                  {(["open", "push", "listen"] as VoicePreference[]).map((mode) => (
-                    <button key={mode} className={`mode-card ${voiceMode === mode ? "selected" : ""}`} onClick={() => { setVoiceMode(mode); void act(() => client.setVoiceMode(credentials, mode)); }}>
-                      <strong>{mode === "open" ? "Open mic" : mode === "push" ? "Push to talk" : "Listen only"}</strong>
-                    </button>
-                  ))}
-                </div>
+        <div className="lineup">
+          {view.players.map((player) => (
+            <Token key={player._id} name={player.name} variety={varietyOf(player._id)} note={player._id === meId ? "You" : player.connection === "hotseat" ? "Sharing a phone" : player.connected ? undefined : "Lost connection"}>
+              {isHost && player._id !== meId && (
+                <button type="button" className="token-remove" aria-label={`Remove ${player.name}`} onClick={() => void act(() => client.removePlayer(credentials, player._id))}><span><X size={16} strokeWidth={3} aria-hidden="true"/></span></button>
               )}
-              <div>
-                <span className="muted player-caption">Packs · empty means all</span>
-                <div className="turn-order" style={{marginTop: 8, justifyContent: "flex-start"}}>
-                  {CONTENT_GROUPS.map((group) => {
-                    const selected = enabledGroups.length === 0 || enabledGroups.includes(group);
-                    return (
-                      <button
-                        type="button"
-                        key={group}
-                        className={`turn-chip ${selected ? "active" : ""}`}
-                        onClick={() => {
-                          const current = enabledGroups.length === 0 ? [...CONTENT_GROUPS] : enabledGroups;
-                          const next = current.includes(group)
-                            ? current.filter((item) => item !== group)
-                            : [...current, group];
-                          void act(() =>
-                            client.settings(credentials, {
-                              enabledGroups: next.length === CONTENT_GROUPS.length ? [] : next,
-                            }),
-                          );
-                        }}
-                      >
-                        {group}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+            </Token>
+          ))}
+          {Array.from({ length: Math.max(0, missing) }, (_, index) => (
+            <div className="token is-empty" key={`empty-${index}`} aria-hidden="true"><Fruit variety={view.players.length + index}/><strong>Free seat</strong></div>
+          ))}
+        </div>
+        {isHost && view.players.length < 12 && (
+          <form className="section" onSubmit={(event) => { event.preventDefault(); addLocal(); }}>
+            <label className="field" htmlFor="local-player">Someone sharing this phone?</label>
+            <div className="field-row">
+              <input id="local-player" className="input" value={localName} onChange={(event) => setLocalName(event.target.value)} placeholder="Their name" maxLength={30} autoComplete="off"/>
+              <button className="btn btn-small" type="submit" disabled={busy || !localName.trim()}><Plus size={20} aria-hidden="true"/>Add</button>
             </div>
-            <button className="btn btn-primary full" disabled={busy || view.players.length < 3} onClick={() => void act(() => client.start(credentials))}>Deal the roles<VenetianMask size={18}/></button>
-            {view.players.length < 3 && <p className="muted waiting-copy">Waiting for {3 - view.players.length} more player{3 - view.players.length === 1 ? "" : "s"}.</p>}
-          </>
-        ) : (
-          <div className="glass card waiting-card"><Radio size={24}/><div><strong>Waiting for the host</strong><p className="muted">The game will begin here automatically.</p></div></div>
+          </form>
         )}
-        <button className="btn btn-ghost full" onClick={leave}><ArrowLeft size={17}/>{isHost ? "Cancel game" : "Leave game"}</button>
+        {isHost && (
+          <details className="settings">
+            <summary>
+              <span><strong>Game settings</strong><small>{estimatedImposters} {estimatedImposters === 1 ? "imposter" : "imposters"}, {enabledGroups.length ? `${enabledGroups.length} of ${CONTENT_GROUPS.length}` : "all"} word packs</small></span>
+              <ChevronDown size={22} aria-hidden="true"/>
+            </summary>
+            <div className="settings-body">
+              <div className="pair">
+                <label className="field">Imposters<select className="input" value={String(settings.imposterCount ?? "auto")} onChange={(event) => void act(() => client.settings(credentials, {imposterCount: event.target.value === "auto" ? "auto" : Number(event.target.value)}))}><option value="auto">Auto</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+                <label className="field">Voice chat<select className="input" value={settings.voiceEnabled === false ? "off" : "on"} onChange={(event) => void act(() => client.settings(credentials, {voiceEnabled: event.target.value === "on"}))}><option value="on">On</option><option value="off">Off</option></select></label>
+                <label className="field">Hint strength<select className="input" value={settings.difficultyMode ?? "auto"} onChange={(event) => void act(() => client.settings(credentials, {difficultyMode: event.target.value as "auto" | "strong" | "balanced" | "indirect"}))}><option value="auto">Auto</option><option value="strong">Strong</option><option value="balanced">Balanced</option><option value="indirect">Indirect</option></select></label>
+                <label className="field">Hint style<select className="input" value={settings.hintPersonality ?? "mixed"} onChange={(event) => void act(() => client.settings(credentials, {hintPersonality: event.target.value as "mixed" | "classic" | "detective" | "sensory" | "storyteller" | "chaotic" | "cryptic"}))}>{HINT_PERSONALITIES.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+              </div>
+              <Packs groups={CONTENT_GROUPS} enabled={enabledGroups} onChange={(next) => void act(() => client.settings(credentials, { enabledGroups: next }))}/>
+            </div>
+          </details>
+        )}
+        {settings.voiceEnabled !== false && view.me.connection === "remote" && (
+          <Choices legend="Your microphone" name="voice" value={voiceMode} options={VOICE_MODES} onChange={(next) => { setVoiceMode(next); void act(() => client.setVoiceMode(credentials, next)); }}/>
+        )}
         {chat}
-        {error && <p className="error-text" role="alert">{error}</p>}
-      </div></main>
+      </Screen>
     );
   }
 
@@ -456,254 +346,230 @@ export default function RemoteGame() {
   const revealRoleView: PrivateRole =
     revealTarget === meId ? view.privateRole : view.controlledRoles?.[revealTarget] ?? null;
   const joinVoice = view.room.settings.voiceEnabled !== false && view.me.connection === "remote";
-  const voice = joinVoice ? <VoiceRoom roomId={view.room._id} seatToken={credentials.seatToken} mode={voiceMode}/> : null;
+  const voice = joinVoice ? <VoiceRoom key="voice" roomId={view.room._id} seatToken={credentials.seatToken} mode={voiceMode}/> : null;
   const clueRound = round.clueRound || 1;
+  const roundStatus = `Round ${clueRound} of ${ROUNDS_PER_MATCH}`;
+  const skip = isHost && <button className="btn btn-small" disabled={busy} onClick={() => void act(() => client.skipDisconnected(credentials))}>Skip missing players</button>;
 
   if (round.phase === "reveal") {
-    const roleReady = !pendingReveal;
+    const info = roleInfo(revealRoleView, view.players);
     const passingPhone = revealTarget !== meId;
-    return (
-      <main className="app-shell"><div className="frame">
-        <Brand status="See your word" onLeave={leave}/><PhaseBar phase={round.phase}/>
+    if (!pendingReveal) return (
+      <Screen key="table" step="ready" onLeave={leave} toast={toast}>
         {voice}
-        {!showRole && !roleReady ? (
-          <div className="glass card role-card">
-            <div>
-              <span className="eyebrow">{passingPhone ? "Private reveal · pass the phone" : "Your role"}</span>
-              <h1 className="display role-title">{passingPhone ? <>Pass to<br/>{playerById.get(revealTarget)?.name}</> : <>Click to see<br/>your word</>}</h1>
-              <p className="muted">{passingPhone ? "Click when only they can see the screen." : "See if you are a civilian or an imposter."}</p>
-            </div>
-            <button className="btn btn-primary full" onClick={() => { setActingAs(revealTarget); setShowRole(true); }}><Eye size={19}/>Click to reveal</button>
-          </div>
-        ) : roleReady ? (
-          <div className="glass card waiting-card">
-            <Check size={28}/>
-            <div><strong>This phone is ready</strong><p className="muted">{round.revealedPlayerIds.length} of {view.players.length} players ready.</p></div>
-            {isHost && view.players.some((player) => !player.connected && !round.revealedPlayerIds.includes(player._id)) && (
-              <button className="btn btn-secondary" disabled={busy} onClick={() => void act(() => client.skipDisconnected(credentials))}>Skip disconnected</button>
-            )}
-          </div>
-        ) : (
-          <div className="glass card role-card">
-            <RoleCard role={revealRoleView} playerName={playerById.get(revealTarget)?.name ?? "Player"} players={view.players}/>
-            <button className="btn btn-secondary full" disabled={busy || !revealRoleView} onClick={() => void act(async () => {
-              await client.reveal(credentials, revealTarget === meId ? undefined : revealTarget);
-              setShowRole(false);
-            })}><EyeOff size={18}/>Hide role &amp; ready up</button>
-          </div>
-        )}
+        <h1 className="title">You’re ready</h1>
+        <div className="waiting" role="status">
+          <div><strong>{round.revealedPlayerIds.length} of {view.players.length} have seen their word</strong><small>We start when everyone has.</small></div>
+          {view.players.some((player) => !player.connected && !round.revealedPlayerIds.includes(player._id)) && skip}
+        </div>
         {chat}
-        {error && <p className="error-text" role="alert">{error}</p>}
-      </div></main>
+        {problem}
+      </Screen>
+    );
+    if (!showRole) return (
+      <Screen key={`pass-${revealTarget}`} ground="private" center onLeave={leave} actions={<>
+        {problem}
+        <button className="btn" onClick={() => { setActingAs(revealTarget); setShowRole(true); }}><Eye size={22} aria-hidden="true"/>{passingPhone ? `I’m ${nameOf(revealTarget)}, show me` : "Show my word"}</button>
+      </>}>
+        <div className="pass-fruit"><Fruit variety={varietyOf(revealTarget)}/></div>
+        <p>{passingPhone ? "Pass the phone to" : "Nobody looking? This one’s for"}</p>
+        <Big>{nameOf(revealTarget)}</Big>
+      </Screen>
+    );
+    return (
+      <Screen key={`role-${revealTarget}`} ground="private" center onLeave={leave} actions={<>
+        {problem}
+        <button className="btn" disabled={busy || !info} onClick={() => void act(async () => {
+          await client.reveal(credentials, revealTarget === meId ? undefined : revealTarget);
+          setShowRole(false);
+        })}><EyeOff size={22} aria-hidden="true"/>Hide it, I’m ready</button>
+      </>}>
+        {info ? <RoleSecret info={info}/> : <p role="status">Getting your word…</p>}
+      </Screen>
     );
   }
 
   if (round.phase === "clues") {
     const clueCount = Object.keys(round.clues).length;
     const currentId = round.speakingOrder[clueCount];
-    const myTurn = currentId === meId || view.hotseatPlayerIds.includes(currentId);
+    const sharedSeat = view.hotseatPlayerIds.includes(currentId);
+    const myTurn = currentId === meId || sharedSeat;
     const lastSpeaker = clueCount === round.speakingOrder.length - 1;
-    const clueLabel = view.room.settings.voiceEnabled === false
-      ? "Submit clue"
+    const typed = view.room.settings.voiceEnabled === false;
+    const clueLabel = typed
+      ? "Send my clue"
       : lastSpeaker && clueRound >= ROUNDS_PER_MATCH
-        ? "Start the vote"
+        ? "Time to vote"
         : lastSpeaker
-          ? "Finish round"
-          : "Clue spoken";
-    const seatRole = view.controlledRoles?.[currentId];
-    const peekLabel = seatRole?.role === "imposter"
-      ? `IMPOSTER · ${seatRole.hint}`
-      : seatRole?.role === "civilian"
-        ? `CIVILIAN · ${seatRole.secret.answer}`
-        : "";
+          ? `Finish round ${clueRound}`
+          : "I’ve said my clue";
+    // A shared phone shows whoever is speaking; your own phone always shows you.
+    const peekRole = sharedSeat ? view.controlledRoles?.[currentId] ?? null : view.privateRole;
+    const peekInfo = roleInfo(peekRole, view.players);
     return (
-      <main className="app-shell"><div className="frame">
-        <Brand status={`Speaking round ${clueRound} of ${ROUNDS_PER_MATCH}`} onLeave={leave}/><PhaseBar phase={round.phase}/>
-        {voice}
-        <div className="glass card">
-          <span className="eyebrow">Speaking order · round {clueRound} of {ROUNDS_PER_MATCH}</span>
-          <div className="turn-order" style={{marginTop: 12}}>{round.speakingOrder.map((id, index) => <span key={id} className={`turn-chip ${id === currentId ? "active" : ""}`}>{index + 1}. {playerById.get(id)?.name}</span>)}</div>
-          {view.me.connection === "remote" && view.privateRole && (
-            <p className="muted" style={{marginTop: 14}}>
-              {view.privateRole.role === "civilian"
-                ? `You are a civilian. Your word is ${view.privateRole.secret.answer}.`
-                : `You are an imposter. Your hint is ${view.privateRole.hint}.`}
-            </p>
-          )}
-          <div className="remote-focus"><span className="muted">{myTurn ? "It’s your turn" : "Now giving a clue"}</span><h1 className="display focus-title"><PlayerName view={view} id={currentId}/></h1><p className="muted">One useful clue. Don&apos;t say too much. The vote comes after round {ROUNDS_PER_MATCH}.</p></div>
-          {myTurn && view.hotseatPlayerIds.includes(currentId) && peekLabel && (
-            <div style={{marginTop: 8}}>
-              <button type="button" className="btn btn-secondary full" onClick={() => setPeekWord((value) => !value)}><Eye size={18}/>{peekWord ? "Hide word" : "Click to reveal"}</button>
-              {peekWord && <p className="display" style={{fontSize: 28, marginTop: 12, color: seatRole?.role === "imposter" ? "#ff5a5a" : "#7dffc3"}}>{peekLabel}</p>}
-            </div>
-          )}
-          {myTurn ? (
-            <form className="stack" onSubmit={(event) => {event.preventDefault(); setPeekWord(false); void act(() => client.clue(credentials, clue.trim() || "Spoken clue", currentId === meId ? undefined : currentId));}}>
-              <input className="input" value={clue} onChange={(event) => setClue(event.target.value)} placeholder={view.room.settings.voiceEnabled === false ? "Type your clue…" : "Optional: type your clue for the recap"} maxLength={80}/>
-              <button className="btn btn-primary full" disabled={busy || (view.room.settings.voiceEnabled === false && !clue.trim())}><Check size={18}/>{clueLabel}</button>
-            </form>
-          ) : (
-            <div className="waiting-card">
-              <Radio size={22}/>
-              <span>Waiting for their clue…</span>
-              {isHost && playerById.get(currentId)?.connected === false && (
-                <button className="btn btn-secondary" disabled={busy} onClick={() => void act(() => client.skipDisconnected(credentials))}>Skip disconnected</button>
-              )}
-            </div>
-          )}
-          {clueCount > 0 && <div className="clue-list"><span className="eyebrow">Clues so far</span>{round.speakingOrder.slice(0, clueCount).map((id) => <div className="player-row" key={id}><strong>{playerById.get(id)?.name}</strong><span className="muted clue-text">{round.clues[id]}</span></div>)}</div>}
+      <Screen key="table" step={`clue-${clueRound}-${clueCount}`} onLeave={leave} status={roundStatus} toast={toast}>
+        <Queue people={round.speakingOrder.map((id) => ({ id, name: nameOf(id), variety: varietyOf(id) }))} at={clueCount}/>
+        <div className="speaker" key={currentId}>
+          <Fruit variety={varietyOf(currentId)}/>
+          <Big>{nameOf(currentId)}</Big>
+          <p className="lede">{currentId === meId ? "You’re up. One clue, not too obvious." : sharedSeat ? "You’re up. One clue, not too obvious." : "is giving a clue. Listen closely."}</p>
         </div>
+        {myTurn ? (
+          <form className="section" onSubmit={(event) => {event.preventDefault(); setPeekWord(false); void act(() => client.clue(credentials, clue.trim() || "Spoken clue", currentId === meId ? undefined : currentId));}}>
+            <label className="field">{typed ? "Your clue" : "Your clue (typing it is optional)"}
+              <input className="input" value={clue} onChange={(event) => setClue(event.target.value)} maxLength={80} autoComplete="off"/>
+            </label>
+            <button className="btn" disabled={busy || (typed && !clue.trim())}>{clueLabel}</button>
+          </form>
+        ) : playerById.get(currentId)?.connected === false && (
+          <div className="waiting"><div><strong>{nameOf(currentId)} lost connection</strong></div>{skip}</div>
+        )}
+        {peekInfo && <div className="section">
+          {peekWord && <p className="peek"><span>{peekInfo.role === "imposter" ? "You’re an imposter. Your hint:" : "You’re a civilian. The word:"}</span><strong>{peekInfo.word}</strong></p>}
+          <button type="button" className="btn btn-quiet" aria-pressed={peekWord} onClick={() => setPeekWord((value) => !value)}>{peekWord ? <EyeOff size={20} aria-hidden="true"/> : <Eye size={20} aria-hidden="true"/>}{peekWord ? "Hide it" : "Forgot? Peek again"}</button>
+        </div>}
+        {clueCount > 0 && <section><h2 className="subtitle">Clues so far</h2><ul className="clues">{round.speakingOrder.slice(0, clueCount).map((id) => <li key={id}><strong>{nameOf(id)}</strong><span>{round.clues[id]}</span></li>)}</ul></section>}
+        {voice}
         {chat}
-        {error && <p className="error-text" role="alert">{error}</p>}
-      </div></main>
+        {problem}
+      </Screen>
     );
   }
 
   if (round.phase === "round-break") {
-    const nextRound = clueRound + 1;
     const remaining = ROUNDS_PER_MATCH - clueRound;
     return (
-      <main className="app-shell"><div className="frame">
-        <Brand status={`Speaking round ${clueRound} of ${ROUNDS_PER_MATCH}`} onLeave={leave}/><PhaseBar phase={round.phase}/>
-        {voice}
-        <div className="glass card">
-          <span className="eyebrow">Same word</span>
-          <h1 className="display section-title">Round {clueRound} is done.</h1>
-          <p className="muted">{remaining === 1 ? "One speaking round left, then everyone votes. That vote ends the game." : `${remaining} speaking rounds left, then everyone votes. That vote ends the game.`}</p>
-          <button className="btn btn-primary full" style={{marginTop: 22}} disabled={busy} onClick={() => void act(() => client.continueClueRound(credentials))}>Start round {nextRound}</button>
+      <Screen key="table" step={`break-${clueRound}`} onLeave={leave} status={roundStatus} toast={toast} actions={
+        <button className="btn" disabled={busy} onClick={() => void act(() => client.continueClueRound(credentials))}>Start round {clueRound + 1}</button>
+      }>
+        <div>
+          <h1 className="title">Who sounded off?</h1>
+          <p className="lede">Talk it over. {remaining === 1 ? "One more round" : `${remaining} more rounds`} with the same word, then you vote.</p>
         </div>
+        <div className="lineup">{round.speakingOrder.map((id) => <Token key={id} name={nameOf(id)} variety={varietyOf(id)}/>)}</div>
+        {voice}
         {chat}
-        {error && <p className="error-text" role="alert">{error}</p>}
-      </div></main>
+        {problem}
+      </Screen>
     );
   }
 
   if (round.phase === "vote") {
     const pendingVoter = controlledIds.find((id) => !round.votedPlayerIds.includes(id));
-    const voterId = pendingVoter ?? meId;
-    const voted = !pendingVoter;
-    return (
-      <main className="app-shell"><div className="frame">
-        <Brand status="Vote" onLeave={leave}/><PhaseBar phase={round.phase}/>
-        <div className="glass card">
-          <span className="eyebrow">Private vote{pendingVoter ? ` · ${playerById.get(voterId)?.name}` : ""}</span>
-          <h1 className="display section-title">Who&apos;s faking it?</h1>
-          <p className="muted">Choose carefully. One vote each. The tally stays hidden until everyone has voted.</p>
-          {voted ? (
-            <div className="waiting-card">
-              <Vote size={24}/>
-              <div><strong>Vote locked</strong><p className="muted">{round.votedPlayerIds.length} of {view.players.length} votes in.</p></div>
-              {isHost && <button className="btn btn-secondary" disabled={busy} onClick={() => void act(() => client.skipDisconnected(credentials))}>Skip disconnected</button>}
-            </div>
-          ) : (
-            <div className="vote-grid" style={{marginTop: 22}}>
-              {view.players.filter((player) => player._id !== voterId).map((player) => (
-                <button className="mode-card vote-card" disabled={busy} key={player._id} onClick={() => void act(() => client.vote(credentials, player._id, voterId === meId ? undefined : voterId))}>
-                  <div className="avatar">{player.name[0]?.toUpperCase()}</div>
-                  <strong>{player.name}</strong>
-                </button>
-              ))}
-            </div>
-          )}
+    if (!pendingVoter) return (
+      <Screen key="table" step="voted" onLeave={leave} status="Vote" toast={toast}>
+        <h1 className="title">Vote locked in</h1>
+        <div className="waiting" role="status">
+          <div><strong>{round.votedPlayerIds.length} of {view.players.length} votes in</strong><small>Results show when everyone has voted.</small></div>
+          {skip}
         </div>
         {chat}
-        {error && <p className="error-text" role="alert">{error}</p>}
-      </div></main>
+        {problem}
+      </Screen>
+    );
+    return (
+      <Screen key={`vote-${pendingVoter}`} ground="private" onLeave={leave} status="Vote" toast={toast}>
+        <div>
+          <h1 className="title">{pendingVoter === meId ? "Who’s the imposter?" : `${nameOf(pendingVoter)}, who’s the imposter?`}</h1>
+          <p className="lede">{pendingVoter === meId ? "" : `Pass the phone to ${nameOf(pendingVoter)}. `}One tap casts the vote, and it stays secret until everyone is done.</p>
+        </div>
+        <div className="suspects">
+          {view.players.filter((player) => player._id !== pendingVoter).map((player) => (
+            <button type="button" disabled={busy} key={player._id} onClick={() => void act(() => client.vote(credentials, player._id, pendingVoter === meId ? undefined : pendingVoter))}><Token name={player.name} variety={varietyOf(player._id)}/></button>
+          ))}
+        </div>
+        {chat}
+        {problem}
+      </Screen>
     );
   }
 
+  const ballotRows = (votes: Record<string, string> | undefined) =>
+    Object.entries(votes ?? {}).map(([voterId, targetId]) => ({ voter: nameOf(voterId), target: nameOf(targetId), variety: varietyOf(targetId) }));
+
   if (round.phase === "vote-reveal") {
-    const rows = Object.entries(round.votes ?? {}).map(([voterId, targetId]) => ({
-      voter: playerById.get(voterId)?.name ?? "Player",
-      target: playerById.get(targetId)?.name ?? "Player",
-    }));
     const accusedId = round.voteResolution?.accusedPlayerId;
-    const accusedName = accusedId ? playerById.get(accusedId)?.name : null;
+    const tied = round.voteResolution?.tied || !accusedId;
+    const counts = Object.entries(round.voteResolution?.counts ?? {});
+    const most = Math.max(0, ...counts.map(([, count]) => count));
+    const pickedIds = tied ? counts.filter(([, count]) => count === most).map(([id]) => id) : [accusedId];
     return (
-      <main className="app-shell"><div className="frame">
-        <Brand status="Vote" onLeave={leave}/><PhaseBar phase={round.phase}/>
-        <div className="glass card">
-          <span className="eyebrow">Votes are in</span>
-          <h1 className="display section-title">{round.voteResolution?.tied || !accusedName ? "Nobody has a majority." : `${accusedName} is accused.`}</h1>
-          <p className="muted">Look through every ballot, then continue. The last vote does not end the round.</p>
-          <VoteBallots rows={rows}/>
-          <button className="btn btn-primary full" style={{marginTop: 22}} disabled={busy} onClick={() => void act(() => client.continueAfterVotes(credentials))}>Continue</button>
-        </div>
+      <Screen key="table" step="vote-reveal" onLeave={leave} status="Votes are in" toast={toast} actions={
+        <button className="btn" disabled={busy} onClick={() => void act(() => client.continueAfterVotes(credentials))}>{tied ? "See who it was" : "Were you right?"}</button>
+      }>
+        <Verdict picked={pickedIds.map((id) => ({ name: nameOf(id), variety: varietyOf(id) }))}/>
+        <Ballots rows={ballotRows(round.votes)}/>
         {chat}
-        {error && <p className="error-text" role="alert">{error}</p>}
-      </div></main>
+        {problem}
+      </Screen>
     );
   }
 
   if (round.phase === "guess") {
-    const canGuess = view.privateRole?.role === "imposter" || view.hotseatPlayerIds.some((id) => view.controlledRoles?.[id]?.role === "imposter");
     const guessAs = view.privateRole?.role === "imposter" ? meId : view.hotseatPlayerIds.find((id) => view.controlledRoles?.[id]?.role === "imposter");
-    const hint = view.privateRole?.role === "imposter"
-      ? view.privateRole.hint
-      : guessAs
-        ? view.controlledRoles?.[guessAs]?.role === "imposter" ? view.controlledRoles[guessAs]!.hint : undefined
-        : undefined;
-    return (
-      <main className="app-shell"><div className="frame">
-        <Brand status="Last chance" onLeave={leave}/><PhaseBar phase={round.phase}/>
-        <div className="glass card role-card">
-          <div>
-            <span className="eyebrow">The room found an Imposter</span>
-            <h1 className="display role-title">STEAL THE WIN.</h1>
-            <p className="muted">{canGuess ? "Name the exact secret word for your team." : "The Imposter team has one chance to guess the word."}</p>
-            {hint && <div className="result-word" style={{marginTop: 24}}><span className="muted">Your hint</span><strong>{hint}</strong></div>}
-          </div>
-          {canGuess ? (
-            <form className="stack" onSubmit={(event) => {event.preventDefault(); if (guess.trim()) void act(() => client.guess(credentials, guess.trim(), guessAs === meId ? undefined : guessAs));}}>
-              <input className="input" value={guess} onChange={(event) => setGuess(event.target.value)} placeholder="Type the secret word…" maxLength={100} autoFocus/>
-              <button className="btn btn-primary full" disabled={busy || !guess.trim()}>Lock in guess</button>
-            </form>
-          ) : <div className="waiting-card"><Radio size={22}/>Waiting for the Imposters…</div>}
+    const guessRole = roleInfo(guessAs === meId ? view.privateRole : guessAs ? view.controlledRoles?.[guessAs] ?? null : null, view.players);
+    if (!guessAs) return (
+      <Screen key="table" step="guess-wait" onLeave={leave} status="Last chance" toast={toast}>
+        <div>
+          <h1 className="title">You caught one!</h1>
+          <p className="lede">The imposters get one guess at the word. If they’re right, they steal the win.</p>
         </div>
+        <div className="waiting" role="status"><strong>Waiting for their guess…</strong></div>
         {chat}
-        {error && <p className="error-text" role="alert">{error}</p>}
-      </div></main>
+        {problem}
+      </Screen>
+    );
+    return (
+      <Screen key="table" step="guess" onLeave={leave} status="Last chance" toast={toast}>
+        <form className="section" onSubmit={(event) => {event.preventDefault(); if (guess.trim()) void act(() => client.guess(credentials, guess.trim(), guessAs === meId ? undefined : guessAs));}}>
+          <div>
+            <h1 className="title">Caught! Now steal it.</h1>
+            <p className="lede">Guess the exact word and the imposters still win.</p>
+          </div>
+          {guessRole && <dl className="facts" style={{ margin: 0 }}>
+            <div><dt>Category</dt><dd>{guessRole.category}</dd></div>
+            <div><dt>Your hint</dt><dd>{guessRole.word}</dd></div>
+          </dl>}
+          <label className="field">What’s the secret word?
+            <input className="input" value={guess} onChange={(event) => setGuess(event.target.value)} maxLength={100} autoFocus autoComplete="off"/>
+          </label>
+          <button className="btn" disabled={busy || !guess.trim()}>Lock in the guess</button>
+        </form>
+        {chat}
+        {problem}
+      </Screen>
     );
   }
 
   const recap = round.recap;
   if (!recap) return null;
   const imposters = view.players.filter((player) => recap.roles[player._id] === "imposter");
-  const ballots = Object.entries(recap.votes ?? {}).map(([voterId, targetId]) => ({
-    voter: playerById.get(voterId)?.name ?? "Player",
-    target: playerById.get(targetId)?.name ?? "Player",
-  }));
   const shareRecap = async () => {
-    const text = `${recap.result.winner === "imposters" ? "The Imposters escaped" : "The civilians caught them"}! ${imposters.map((player) => player.name).join(" & ")} — ${recap.secret.category}: ${recap.secret.answer} (related hint: ${recap.secret.hint})`;
+    const text = `${recap.result.winner === "imposters" ? "The Imposters escaped" : "The civilians caught them"}! ${imposters.map((player) => player.name).join(" & ")}. ${recap.secret.category}: ${recap.secret.answer} (hint: ${recap.secret.hint})`;
     if (navigator.share) await navigator.share({ title: "Imposter recap", text });
-    else await navigator.clipboard.writeText(text);
+    else { await navigator.clipboard.writeText(text); notify("Result copied"); }
   };
   return (
-    <main className="app-shell"><div className="frame">
-      <Brand status="Game over" onLeave={leave}/><PhaseBar phase={round.phase}/>
-      <div className="glass card" style={{textAlign: "center"}}>
-        <span className="eyebrow">{recap.result.winner === "imposters" ? "They got away with it" : "Case closed"}</span>
-        <h1 className="display gradient-text result-title">{recap.result.winner === "imposters" ? "IMPOSTERS WIN" : "CIVILIANS WIN"}</h1>
-        <div className="result-word" style={{marginTop: 9}}><span className="muted">Secret word</span><strong>{recap.secret.answer}</strong></div>
-        <div className="result-word" style={{marginTop: 9}}><span className="muted">Category</span><strong>{recap.secret.category}</strong></div>
-        <div className="result-word" style={{marginTop: 9}}><span className="muted">Related hint</span><strong>{recap.secret.hint}</strong></div>
-        <div className="result-word" style={{marginTop: 9}}><span className="muted">Imposter{imposters.length > 1 ? "s" : ""}</span><strong>{imposters.map((player) => player.name).join(" & ")}</strong></div>
-        {recap.result.accusedPlayerId && <div className="result-word" style={{marginTop: 9}}><span className="muted">Accused</span><strong><PlayerName view={view} id={recap.result.accusedPlayerId}/></strong></div>}
-        <VoteBallots rows={ballots}/>
-        <div className="grid-2" style={{marginTop: 22}}>
-          <button className="btn btn-secondary" onClick={shareRecap}><Share2 size={17}/>Share recap</button>
-          {isHost ? (
-            <button className="btn btn-primary" disabled={busy} onClick={() => void act(() => client.start(credentials))}>
-              <RotateCcw size={17}/>New game
-            </button>
-          ) : (
-            <p className="muted waiting-copy">Waiting for the host to start a new game.</p>
-          )}
-        </div>
-        <button className="btn btn-ghost full" style={{marginTop: 8}} onClick={leave}><ArrowLeft size={17}/>Leave room</button>
-      </div>
+    <Screen key={`recap-${round.number}`} onLeave={leave} toast={toast} actions={<>
+      {problem}
+      {isHost
+        ? <button className="btn" disabled={busy} onClick={() => void act(() => client.start(credentials))}>Play again</button>
+        : <div className="waiting" role="status"><strong>Waiting for the host to start another game</strong></div>}
+    </>}>
+      <Result
+        imposters={imposters.map((player) => ({ name: player.name, variety: varietyOf(player._id) }))}
+        winner={recap.result.winner}
+        reason={recap.result.reason}
+        rows={ballotRows(recap.votes)}
+        facts={[
+          ["The word", recap.secret.answer],
+          ["Category", recap.secret.category],
+          ["Their hint", recap.secret.hint],
+          ...(recap.result.accusedPlayerId ? [["You picked", nameOf(recap.result.accusedPlayerId)] as [string, string]] : []),
+        ]}
+      />
+      <button className="btn btn-quiet btn-small" onClick={shareRecap}><Share2 size={18} aria-hidden="true"/>Share result</button>
       {chat}
-      {error && <p className="error-text" role="alert">{error}</p>}
-    </div></main>
+    </Screen>
   );
 }

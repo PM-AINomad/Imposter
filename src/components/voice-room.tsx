@@ -1,7 +1,7 @@
 "use client";
 
 import { LiveKitRoom, RoomAudioRenderer, useLocalParticipant, useParticipants } from "@livekit/components-react";
-import { Mic, MicOff, Radio } from "lucide-react";
+import { Mic, MicOff } from "lucide-react";
 import { useEffect, useState } from "react";
 
 export type VoicePreference = "open" | "push" | "listen";
@@ -23,22 +23,27 @@ function Controls({ mode }: { mode: VoicePreference }) {
     localParticipant.setMicrophoneEnabled(enabled).catch(() => undefined);
   };
 
+  const label = mode === "listen" ? "Listening only" : mode === "push" ? "Hold to talk" : "Your mic is open to the room";
   return (
-    <div className="glass card" aria-label="Voice controls">
-      <div className="player-row">
-        <div className="avatar"><Radio size={18}/></div>
-        <div className="player-meta"><strong>Room voice</strong><div className="muted" style={{fontSize:12}}>{participants.length} connected · {mode.replace("push","push-to-talk")}</div></div>
-        {mode === "push" ? (
-          <button className={`btn ${talking ? "btn-lime" : "btn-secondary"}`} onPointerDown={() => setMic(true)} onPointerUp={() => setMic(false)} onPointerCancel={() => setMic(false)}>
-            {talking ? <Mic size={17}/> : <MicOff size={17}/>} Hold
-          </button>
-        ) : (
-          <button className={`btn ${talking ? "btn-lime" : "btn-secondary"}`} disabled={mode === "listen"} onClick={() => setMic(!talking)}>
-            {talking ? <Mic size={17}/> : <MicOff size={17}/>}
-          </button>
-        )}
-      </div>
-    </div>
+    <section className="voice" aria-label="Voice chat">
+      <div><strong>{label}</strong><small>{participants.length} on voice</small></div>
+      {mode === "push" ? (
+        <button
+          type="button"
+          className={`btn btn-small ${talking ? "" : "btn-quiet"}`}
+          aria-pressed={talking}
+          onPointerDown={() => setMic(true)} onPointerUp={() => setMic(false)} onPointerCancel={() => setMic(false)} onPointerLeave={() => setMic(false)}
+          onKeyDown={(event) => { if (event.key === " " && !event.repeat) setMic(true); }}
+          onKeyUp={(event) => { if (event.key === " ") setMic(false); }}
+        >
+          {talking ? <Mic size={18} aria-hidden="true"/> : <MicOff size={18} aria-hidden="true"/>}{talking ? "Talking" : "Hold"}
+        </button>
+      ) : mode === "open" ? (
+        <button type="button" className={`btn btn-small ${talking ? "" : "btn-quiet"}`} onClick={() => setMic(!talking)}>
+          {talking ? <Mic size={18} aria-hidden="true"/> : <MicOff size={18} aria-hidden="true"/>}{talking ? "Mute" : "Unmute"}
+        </button>
+      ) : null}
+    </section>
   );
 }
 
@@ -67,8 +72,8 @@ export function VoiceRoom({
 
   const effectiveMode = credentials?.listenOnly ? "listen" : mode;
 
-  if (error) return <p className="muted" role="status">Voice is not connected. Use room chat below to talk.</p>;
-  if (!credentials) return <p className="muted">Connecting to room voice…</p>;
+  if (error) return <p className="voice-note" role="status">Voice chat didn’t connect. You can still use the chat below.</p>;
+  if (!credentials) return <p className="voice-note" role="status">Connecting voice chat…</p>;
 
   return (
     <LiveKitRoom token={credentials.token} serverUrl={credentials.serverUrl} connect audio={effectiveMode !== "listen"} video={false}>
