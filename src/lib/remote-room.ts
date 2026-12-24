@@ -49,7 +49,7 @@ export interface RemoteRound {
   } | null;
   rematchRequestedBy: string[];
   recap: {
-    secret: { answer: string; category: string; hint: string; personality: string; strength: string };
+    secret: { answer: string; category: string; hint: string; strength: string };
     roles: Record<string, "civilian" | "imposter">;
     votes: Record<string, string>;
     result: {
@@ -70,7 +70,6 @@ export interface RemoteRoomView {
     settings: {
       voiceEnabled?: boolean;
       imposterCount?: "auto" | number;
-      hintPersonality?: string;
       difficultyMode?: string;
       enabledGroups?: string[];
     };
@@ -80,12 +79,12 @@ export interface RemoteRoomView {
   round: RemoteRound | null;
   privateRole:
     | { role: "civilian"; secret: { answer: string; category: string } }
-    | { role: "imposter"; category: string; hint: string; personality: string; strength: string; fellowImposterIds: string[] }
+    | { role: "imposter"; category: string; hint: string; strength: string; fellowImposterIds: string[] }
     | null;
   controlledRoles: Record<
     string,
     | { role: "civilian"; secret: { answer: string; category: string } }
-    | { role: "imposter"; category: string; hint: string; personality: string; strength: string; fellowImposterIds: string[] }
+    | { role: "imposter"; category: string; hint: string; strength: string; fellowImposterIds: string[] }
     | null
   >;
   isHost: boolean;
@@ -96,7 +95,6 @@ export interface RemoteRoomView {
 
 export interface RemoteSettings {
   imposterCount?: "auto" | number;
-  hintPersonality?: "mixed" | "classic" | "detective" | "sensory" | "storyteller" | "chaotic" | "cryptic";
   difficultyMode?: "auto" | "strong" | "balanced" | "indirect";
   voiceEnabled?: boolean;
   enabledGroups?: string[];

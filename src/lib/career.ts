@@ -2,6 +2,7 @@ import { roomHintStrength, type HintStrength, type OutcomeSignal } from "./rules
 
 export const CAREER_STORAGE_KEY = "imposter-career";
 const HINT_MEMORY_KEY = "imposter-hint-memory";
+const PLAYED_WORDS_KEY = "imposter-played-words";
 
 export type CareerTitle =
   | "New Face"
@@ -128,6 +129,21 @@ export function rememberHintGame(input: {
   const next = { strength, signals };
   storage()?.setItem(HINT_MEMORY_KEY, JSON.stringify(next));
   return next;
+}
+
+/** Ids of the words dealt on this phone, oldest first, so evenings don't repeat. */
+export function loadPlayedWords(): string[] {
+  try {
+    const parsed: unknown = JSON.parse(storage()?.getItem(PLAYED_WORDS_KEY) ?? "[]");
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+export function rememberPlayedWord(id: string): void {
+  const next = [...loadPlayedWords().filter((other) => other !== id), id].slice(-1000);
+  storage()?.setItem(PLAYED_WORDS_KEY, JSON.stringify(next));
 }
 
 export function saveCareer(stats: CareerStats): void {

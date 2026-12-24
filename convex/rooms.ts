@@ -111,7 +111,6 @@ export const create = mutation({
       currentStrength: args.currentStrength ?? "balanced",
       settings: {
         imposterCount: "auto",
-        hintPersonality: "mixed",
         difficultyMode: "auto",
         voiceEnabled: true,
         enabledGroups: [],
@@ -354,13 +353,6 @@ export const updateSettings = mutation({
         throw new Error("Invalid imposter count");
       }
       next.imposterCount = count;
-    }
-    if ("hintPersonality" in settings) {
-      const allowed = ["mixed", "classic", "detective", "sensory", "storyteller", "chaotic", "cryptic"];
-      if (typeof settings.hintPersonality !== "string" || !allowed.includes(settings.hintPersonality)) {
-        throw new Error("Invalid hint personality");
-      }
-      next.hintPersonality = settings.hintPersonality;
     }
     if ("difficultyMode" in settings) {
       next.difficultyMode = mapDifficultyMode(settings.difficultyMode);

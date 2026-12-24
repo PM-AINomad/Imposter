@@ -2,7 +2,7 @@
 
 import { ArrowLeft } from "lucide-react";
 import { useEffect, type CSSProperties, type ReactNode } from "react";
-import { Fruit, Unmasked } from "@/components/fruit";
+import { Person, Unmasked } from "@/components/person";
 
 /**
  * Every game screen. `ground` carries meaning: "table" is safe for everyone to
@@ -54,12 +54,12 @@ export function Big({ children, as: Tag = "h1", className = "" }: { children: st
   return <Tag className={`big ${className}`} data-size={size}>{children}</Tag>;
 }
 
-export function Token({ name, variety, note, unmasked, children }: {
-  name: string; variety: number; note?: string; unmasked?: boolean; children?: ReactNode;
+export function Token({ name, look, note, unmasked, children }: {
+  name: string; look: number; note?: string; unmasked?: boolean; children?: ReactNode;
 }) {
   return (
     <div className="token">
-      {unmasked ? <Unmasked variety={variety}/> : <Fruit variety={variety}/>}
+      {unmasked ? <Unmasked look={look}/> : <Person look={look}/>}
       <strong>{name}</strong>
       {note && <small>{note}</small>}
       {children}
@@ -68,12 +68,12 @@ export function Token({ name, variety, note, unmasked, children }: {
 }
 
 /** Speaking order: done, speaking now, still to come. */
-export function Queue({ people, at }: { people: { id: string; name: string; variety: number }[]; at: number }) {
+export function Queue({ people, at }: { people: { id: string; name: string; look: number }[]; at: number }) {
   return (
     <ol className="queue" aria-label="Speaking order">
       {people.map((person, index) => (
         <li key={person.id} data-state={index < at ? "done" : index === at ? "now" : "next"} aria-current={index === at ? "step" : undefined}>
-          <Fruit variety={person.variety}/>
+          <Person look={person.look}/>
           <span>{person.name}</span>
         </li>
       ))}
@@ -85,12 +85,12 @@ export type RoleInfo =
   | { role: "civilian"; category: string; word: string }
   | { role: "imposter"; category: string; word: string; team: string[] };
 
-/** Both roles share one layout, so the screen looks the same from any distance. */
-export function RoleSecret({ info }: { info: RoleInfo }) {
+/** Both roles share one layout and one picture, so the screen looks the same from any distance. */
+export function RoleSecret({ info, look }: { info: RoleInfo; look: number }) {
   const imposter = info.role === "imposter";
   return (
     <div className="role">
-      <Fruit kind={imposter ? "avocado" : "pear"} variety={4} className="role-fruit"/>
+      <Person look={look} className="role-person"/>
       <h1 className="role-line">{imposter ? "You’re an imposter" : "You’re a civilian"}</h1>
       <div className="role-word">
         <p>{imposter ? "Your hint" : "The word"}</p>
@@ -99,23 +99,23 @@ export function RoleSecret({ info }: { info: RoleInfo }) {
       </div>
       <p className="role-help">
         {imposter
-          ? `Everyone else has the real word. Blend in, and don’t say your hint out loud.${info.team.length ? ` On your side: ${info.team.join(", ")}.` : ""}`
-          : "Describe it without giving it away. Somebody here doesn’t know it."}
+          ? `The others all have the same word. Your hint is close to it. Bluff, and work out what it is.${info.team.length ? ` On your side: ${info.team.join(", ")}.` : ""}`
+          : "Describe it in one word at a time, without giving it away. Somebody here doesn’t know it."}
       </p>
     </div>
   );
 }
 
-export interface Ballot { voter: string; target: string; variety: number }
+export interface Ballot { voter: string; target: string; look: number }
 
 /** What the vote settled on, drawn large enough to point at. */
-export function Verdict({ picked }: { picked: { name: string; variety: number }[] }) {
+export function Verdict({ picked }: { picked: { name: string; look: number }[] }) {
   const tied = picked.length !== 1;
   return (
     <div className="picked">
       {tied
-        ? <div className="picked-pair">{picked.slice(0, 4).map((person) => <Fruit key={person.name} variety={person.variety}/>)}</div>
-        : <Fruit variety={picked[0].variety}/>}
+        ? <div className="picked-pair">{picked.slice(0, 4).map((person) => <Person key={person.name} look={person.look}/>)}</div>
+        : <Person look={picked[0].look}/>}
       <h1 className="title">{tied ? "It’s a tie" : `You picked ${picked[0].name}`}</h1>
     </div>
   );
@@ -124,17 +124,17 @@ export function Verdict({ picked }: { picked: { name: string; variety: number }[
 /** Ballots grouped by who they were cast against, most votes first. */
 export function Ballots({ rows }: { rows: readonly Ballot[] }) {
   const piles = new Map<string, string[]>();
-  const varieties = new Map<string, number>();
+  const looks = new Map<string, number>();
   for (const row of rows) {
     piles.set(row.target, [...(piles.get(row.target) ?? []), row.voter]);
-    varieties.set(row.target, row.variety);
+    looks.set(row.target, row.look);
   }
   const sorted = [...piles.entries()].sort((a, b) => b[1].length - a[1].length);
   return (
     <ul className="ballots" aria-label="Who voted for whom">
       {sorted.map(([target, voters]) => (
         <li key={target}>
-          <Fruit variety={varieties.get(target)}/>
+          <Person look={looks.get(target)}/>
           <span><strong>{target}</strong><small>from {voters.join(", ")}</small></span>
           <span className="ballots-count">{voters.length}</span>
         </li>
@@ -187,7 +187,7 @@ export function Packs({ groups, enabled, onChange }: {
 }
 
 export function Result({ imposters, winner, reason, facts, rows }: {
-  imposters: { name: string; variety: number }[];
+  imposters: { name: string; look: number }[];
   winner: "civilians" | "imposters";
   reason?: string;
   facts: [string, string][];
@@ -201,7 +201,7 @@ export function Result({ imposters, winner, reason, facts, rows }: {
   return (
     <div className="result">
       <div className="result-cast" style={{ "--cast": imposters.length } as CSSProperties}>
-        {imposters.map((person) => <Token key={person.name} name={person.name} variety={person.variety} unmasked/>)}
+        {imposters.map((person) => <Token key={person.name} name={person.name} look={person.look} unmasked/>)}
       </div>
       <h1 className="title">{winner === "imposters"
         ? (imposters.length > 1 ? "The imposters win" : "The imposter wins")

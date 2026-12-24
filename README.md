@@ -5,8 +5,8 @@ A mobile-first social deduction PWA for remote, pass-the-phone, and mixed play.
 ## Included
 
 - Complete hotseat game loop: private reveals, randomized speaking order, voting, final guess, recap, and rematch
-- 120 categories, 3,000 generated secret entries, and 54,000 deterministic one-word hint combinations
-- Six hint personalities plus Mixed, with Strong/Balanced/Indirect and room-session Auto difficulty
+- About 470 everyday words in 13 packs, each with three hand-written hints (close, medium, vague) in `src/data/words.ts`; the rules for a good line are at the top of that file
+- Auto difficulty that moves between the three hints as the imposters win or lose
 - One to three Imposters with automatic scaling
 - Convex room schema and server-authoritative room operations
 - LiveKit token endpoint and reusable voice-room component with Open Mic, Push-to-Talk, and Listen Only
@@ -28,7 +28,7 @@ Open `http://localhost:3000`.
 
 1. Create a Convex project with `npx convex dev`; set `NEXT_PUBLIC_CONVEX_URL`.
 2. Create a LiveKit Cloud project (or self-host it) and set the three LiveKit variables in `.env.local`.
-3. Deploy the Next.js app to Vercel and the Convex functions with `npx convex deploy`.
+3. Deploy the Next.js app to Vercel. With `CONVEX_DEPLOY_KEY` set there, a production build also deploys the Convex functions; otherwise run `npx convex deploy`.
 
 Without those credentials, the full pass-the-phone experience and local game engine still work.
 

@@ -3,21 +3,19 @@
 import { ChevronDown, Eye, EyeOff, Plus, Share2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { chooseNonRepeatingWord, CONTENT_GROUPS, getHint, selectHintStyle } from "@/lib/content";
+import { chooseNonRepeatingWord, CONTENT_GROUPS, getHint, guessIsRight } from "@/lib/content";
 import type { SecretWord } from "@/lib/content-types";
-import { loadCareer, loadHintMemory, recordCareer, rememberHintGame, type CareerStats } from "@/lib/career";
-import { guessesMatch, resolveImposterCount, ROUNDS_PER_MATCH, roomHintStrength, type OutcomeSignal } from "@/lib/rules";
-import { HINT_PERSONALITIES } from "@/lib/personalities";
-import { Crate } from "@/components/crate";
-import { Fruit } from "@/components/fruit";
+import { loadCareer, loadHintMemory, loadPlayedWords, recordCareer, rememberHintGame, rememberPlayedWord, type CareerStats } from "@/lib/career";
+import { resolveImposterCount, ROUNDS_PER_MATCH, roomHintStrength, type OutcomeSignal } from "@/lib/rules";
+import { Crowd } from "@/components/crowd";
+import { Person } from "@/components/person";
 import { Ballots, Big, Choices, Packs, Queue, Result, RoleSecret, Screen as GameScreen, Token, Verdict, type RoleInfo } from "@/components/table";
 
 type Screen = "home" | "setup" | "lobby" | "reveal" | "clues" | "round-break" | "vote" | "vote-reveal" | "guess" | "recap";
 type Mode = "remote" | "hotseat" | "mixed";
 type VoiceMode = "open" | "push" | "listen";
-type Style = "classic" | "detective" | "sensory" | "storyteller" | "chaotic" | "cryptic" | "mixed";
 type Band = "strong" | "balanced" | "indirect";
-type Player = { id: string; name: string; local: boolean; voice: VoiceMode; variety: number; imposter?: boolean };
+type Player = { id: string; name: string; local: boolean; voice: VoiceMode; look: number; imposter?: boolean };
 
 const MODES = [
   { id: "hotseat", label: "One phone", line: "Pass it around the table" },
@@ -35,12 +33,12 @@ const shuffle = <T,>(items: T[]) => {
   return next;
 };
 
-/** The lowest pear nobody else is using, so players keep theirs between games. */
-const nextVariety = (players: Player[]) => {
-  const taken = new Set(players.map((player) => player.variety));
-  let variety = 0;
-  while (taken.has(variety)) variety += 1;
-  return variety;
+/** The first face nobody else is using, so players keep theirs between games. */
+const nextLook = (players: Player[]) => {
+  const taken = new Set(players.map((player) => player.look));
+  let look = 0;
+  while (taken.has(look)) look += 1;
+  return look;
 };
 
 export default function ImposterApp() {
@@ -53,14 +51,12 @@ export default function ImposterApp() {
   const [roomCode] = useState(() => Math.random().toString(36).slice(2,8).toUpperCase());
   const [players, setPlayers] = useState<Player[]>([]);
   const [localName, setLocalName] = useState("");
-  const [style, setStyle] = useState<Style>("mixed");
   const [difficulty, setDifficulty] = useState<"auto" | Band>("auto");
   const [imposterSetting, setImposterSetting] = useState<"auto" | "1" | "2" | "3">("auto");
   const [voiceMode, setVoiceMode] = useState<VoiceMode>("push");
   const [round, setRound] = useState(1);
   const [clueRound, setClueRound] = useState(1);
-  const [usedWords, setUsedWords] = useState<string[]>([]);
-  const [currentWord, setCurrentWord] = useState<SecretWord>(() => chooseNonRepeatingWord({ seed: "opening-round" })!);
+  const [currentWord, setCurrentWord] = useState<SecretWord>(() => chooseNonRepeatingWord({ seed: "opening-round" }));
   const [turnOrder, setTurnOrder] = useState<Player[]>([]);
   const [revealIndex, setRevealIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
@@ -80,9 +76,7 @@ export default function ImposterApp() {
   const [winReason, setWinReason] = useState<string>("");
 
   const secret = currentWord;
-  const activeStyle = selectHintStyle(style, secret, `${roomCode}-${round}`);
-  const band: Band = roundBand;
-  const hint = getHint({ word: secret, style: activeStyle, strength: band, seed: `${roomCode}-${round}` });
+  const hint = getHint(secret, roundBand);
   const gamesPlayed = history.games;
   const careerTitle = history.titles;
   const currentReveal = turnOrder[revealIndex];
@@ -131,7 +125,7 @@ export default function ImposterApp() {
       return;
     }
     if (mode === "remote") notify("Online rooms aren't available right now, so this is a one-phone game.");
-    const host = { id: uid(), name: name.trim() || "Host", local: true, voice: voiceMode, variety: 0 };
+    const host = { id: uid(), name: name.trim() || "Host", local: true, voice: voiceMode, look: 0 };
     setPlayers([host]);
     setScreen("lobby");
   };
@@ -139,7 +133,7 @@ export default function ImposterApp() {
   const addLocal = () => {
     if (!localName.trim()) return;
     if (players.length >= 12) return notify("12 players max");
-    setPlayers(p => [...p, { id: uid(), name: localName.trim(), local: true, voice: "listen", variety: nextVariety(p) }]);
+    setPlayers(p => [...p, { id: uid(), name: localName.trim(), local: true, voice: "listen", look: nextLook(p) }]);
     setLocalName("");
   };
 
@@ -153,17 +147,15 @@ export default function ImposterApp() {
 
   const startRound = (nextRound = 1) => {
     if (players.length < 3) return notify("Add at least 3 players");
+    const played = loadPlayedWords();
     const nextWord = chooseNonRepeatingWord({
-      seed: `${roomCode}-${nextRound}-${usedWords.length}`,
-      excludeWords: usedWords,
-      recentCategories: [currentWord.categoryId],
-      categoryCooldown: 1,
-      groups: enabledGroups.length ? enabledGroups : undefined,
+      seed: `${roomCode}-${nextRound}-${played.at(-1)}`,
+      excludeWords: played,
+      recentCategories: played.slice(-3).map((id) => id.split(":")[0]),
+      groups: enabledGroups,
     });
-    if (nextWord) {
-      setCurrentWord(nextWord);
-      setUsedWords(words => [...words, nextWord.id]);
-    }
+    setCurrentWord(nextWord);
+    rememberPlayedWord(nextWord.id);
     const roleOrder = shuffle(players);
     const imposters = new Set(roleOrder.slice(0, imposterCount).map(p => p.id));
     const dealt = shuffle(players.map(p => ({...p, imposter: imposters.has(p.id)})));
@@ -229,7 +221,10 @@ export default function ImposterApp() {
     setScreen("recap");
   };
 
-  const submitGuess = () => completeRound(guessesMatch(guess, secret.word) ? "imposters" : "civilians", guessesMatch(guess, secret.word) ? "correct-guess" : "incorrect-guess");
+  const submitGuess = () => {
+    const right = guessIsRight(guess, secret.word);
+    completeRound(right ? "imposters" : "civilians", right ? "correct-guess" : "incorrect-guess");
+  };
 
   const shareRecap = async () => {
     const names = players.filter(p => p.imposter).map(p => p.name).join(" & ");
@@ -247,16 +242,16 @@ export default function ImposterApp() {
     .filter((voter) => votes[voter.id])
     .map((voter) => {
       const target = players.find((player) => player.id === votes[voter.id]);
-      return { voter: voter.name, target: target?.name ?? "Nobody", variety: target?.variety ?? 0 };
+      return { voter: voter.name, target: target?.name ?? "Nobody", look: target?.look ?? 0 };
     });
 
   if (screen === "home") return (
     <main className="home">
-      <Crate/>
+      <Crowd/>
       <div className="home-panel">
         <div>
           <h1 className="home-name">Imposter</h1>
-          <p className="lede">Everyone gets the same secret word, except the imposter. Talk it out, then vote.</p>
+          <p className="lede">Everyone gets the same secret word. The imposter only gets a hint. Talk it out, then vote.</p>
         </div>
         <div className="home-actions">
           <button className="btn" onClick={() => { setJoining(false); setScreen("setup"); }}>Start a game</button>
@@ -301,14 +296,14 @@ export default function ImposterApp() {
         </form>
         <div className="lineup">
           {players.map((player) => (
-            <Token key={player.id} name={player.name} variety={player.variety}>
-              {players.length > 1 && player.variety !== 0 && (
+            <Token key={player.id} name={player.name} look={player.look}>
+              {players.length > 1 && player.look !== 0 && (
                 <button type="button" className="token-remove" aria-label={`Remove ${player.name}`} onClick={() => setPlayers((all) => all.filter((other) => other.id !== player.id))}><span><X size={16} strokeWidth={3} aria-hidden="true"/></span></button>
               )}
             </Token>
           ))}
           {Array.from({ length: Math.max(0, missing) }, (_, index) => (
-            <div className="token is-empty" key={`empty-${index}`} aria-hidden="true"><Fruit variety={players.length + index}/><strong>Free seat</strong></div>
+            <div className="token is-empty" key={`empty-${index}`} aria-hidden="true"><Person look={players.length + index}/><strong>Free seat</strong></div>
           ))}
         </div>
         <details className="settings">
@@ -321,12 +316,11 @@ export default function ImposterApp() {
               <label className="field">Imposters
                 <select className="input" value={imposterSetting} onChange={(event) => setImposterSetting(event.target.value as typeof imposterSetting)}><option value="auto">Auto</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
               </label>
-              <label className="field">Hint strength
-                <select className="input" value={difficulty} onChange={(event) => setDifficulty(event.target.value as typeof difficulty)}><option value="auto">Auto</option><option value="strong">Strong</option><option value="balanced">Balanced</option><option value="indirect">Indirect</option></select>
+              <label className="field">Imposter’s hint
+                <select className="input" value={difficulty} onChange={(event) => setDifficulty(event.target.value as typeof difficulty)}><option value="auto">Auto</option><option value="strong">Close</option><option value="balanced">Medium</option><option value="indirect">Vague</option></select>
               </label>
             </div>
             <Packs groups={CONTENT_GROUPS} enabled={enabledGroups} onChange={setEnabledGroups}/>
-            <Choices legend="Hint style" name="style" value={style} options={HINT_PERSONALITIES.map((item) => ({ id: item.id, label: item.name, line: item.line }))} onChange={setStyle}/>
           </div>
         </details>
       </GameScreen>
@@ -340,7 +334,7 @@ export default function ImposterApp() {
       <GameScreen key={`pass-${revealIndex}`} ground="private" center onLeave={quit} status={status} actions={
         <button className="btn" onClick={() => setRevealed(true)}><Eye size={22} aria-hidden="true"/>I’m {currentReveal.name}, show me</button>
       }>
-        <div className="pass-fruit"><Fruit variety={currentReveal.variety}/></div>
+        <div className="pass-person"><Person look={currentReveal.look}/></div>
         <p>Pass the phone to</p>
         <Big>{currentReveal.name}</Big>
       </GameScreen>
@@ -349,7 +343,7 @@ export default function ImposterApp() {
       <GameScreen key={`role-${revealIndex}`} ground="private" center onLeave={quit} status={status} actions={
         <button className="btn" onClick={() => { setRevealed(false); if (last) setScreen("clues"); else setRevealIndex((index) => index + 1); }}><EyeOff size={22} aria-hidden="true"/>{last ? "Hide it and start talking" : "Hide it and pass on"}</button>
       }>
-        <RoleSecret info={roleOf(currentReveal)}/>
+        <RoleSecret info={roleOf(currentReveal)} look={currentReveal.look}/>
       </GameScreen>
     );
   }
@@ -371,9 +365,9 @@ export default function ImposterApp() {
       </>}>
         <Queue people={turnOrder} at={turn}/>
         <div className="speaker">
-          <Fruit variety={currentTurn.variety}/>
+          <Person look={currentTurn.look}/>
           <Big>{currentTurn.name}</Big>
-          <p className="lede">Say one clue out loud.</p>
+          <p className="lede">Say one word that fits.</p>
         </div>
       </GameScreen>
     );
@@ -389,7 +383,7 @@ export default function ImposterApp() {
           <h1 className="title">Who sounded off?</h1>
           <p className="lede">Talk it over. {left === 1 ? "One more round" : `${left} more rounds`} with the same word, then you vote.</p>
         </div>
-        <div className="lineup">{turnOrder.map((player) => <Token key={player.id} name={player.name} variety={player.variety}/>)}</div>
+        <div className="lineup">{turnOrder.map((player) => <Token key={player.id} name={player.name} look={player.look}/>)}</div>
       </GameScreen>
     );
   }
@@ -404,7 +398,7 @@ export default function ImposterApp() {
         </div>
         <div className="suspects">
           {players.filter((player) => player.id !== voter.id).map((player) => (
-            <button type="button" key={player.id} onClick={() => castVote(player.id)}><Token name={player.name} variety={player.variety}/></button>
+            <button type="button" key={player.id} onClick={() => castVote(player.id)}><Token name={player.name} look={player.look}/></button>
           ))}
         </div>
       </GameScreen>
@@ -430,7 +424,7 @@ export default function ImposterApp() {
       <GameScreen key="guess" onLeave={quit} status="Last chance" actions={<button className="btn" type="submit" disabled={!guess.trim()}>Lock in the guess</button>}>
         <div>
           <h1 className="title">Caught! Now steal it.</h1>
-          <p className="lede">{players.find((player) => player.id === accusedId)?.name} is an imposter. Guess the exact word and the imposters still win.</p>
+          <p className="lede">{players.find((player) => player.id === accusedId)?.name} is an imposter. Guess the word and the imposters still win.</p>
         </div>
         <label className="field">What’s the secret word?
           <input className="input" value={guess} onChange={(event) => setGuess(event.target.value)} autoFocus autoComplete="off" maxLength={100}/>

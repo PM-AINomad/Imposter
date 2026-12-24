@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "validate:content": "node scripts/validate-content.mjs",
+    "validate:content": "node --import tsx --test src/lib/content.test.ts",
     "test": "node --import tsx --test src/lib/*.test.ts"
   },
   "dependencies": {

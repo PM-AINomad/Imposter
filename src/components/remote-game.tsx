@@ -6,11 +6,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 
 import { VoiceRoom, type VoicePreference } from "@/components/voice-room";
 import { RoomChat } from "@/components/room-chat";
-import { Fruit } from "@/components/fruit";
+import { Person } from "@/components/person";
 import { Ballots, Big, Choices, Packs, Queue, Result, RoleSecret, Screen, Token, Verdict, type RoleInfo } from "@/components/table";
 import { recordCareer, rememberHintGame } from "@/lib/career";
 import { CONTENT_GROUPS } from "@/lib/content";
-import { HINT_PERSONALITIES } from "@/lib/personalities";
 import {
   RemoteRoomClient,
   type RemoteRoomView,
@@ -219,7 +218,7 @@ export default function RemoteGame() {
   if (!initialized || (credentials && !view)) {
     return (
       <Screen key="connecting" center onLeave={leave} leaveLabel="Cancel">
-        <div className="pass-fruit"><Fruit/></div>
+        <div className="pass-person"><Person/></div>
         <h1 className="title">Finding your seat…</h1>
         {problem}
       </Screen>
@@ -256,7 +255,7 @@ export default function RemoteGame() {
   const playerById = new Map(view.players.map((player) => [player._id, player]));
   const nameOf = (id: string | null) => (id && playerById.get(id)?.name) || "Unknown player";
   const seating = [...view.players].sort((a, b) => a.joinedAt - b.joinedAt || a._id.localeCompare(b._id)).map((player) => player._id);
-  const varietyOf = (id: string) => Math.max(0, seating.indexOf(id));
+  const lookOf = (id: string) => Math.max(0, seating.indexOf(id));
   const controlledIds = [meId, ...view.hotseatPlayerIds];
   const shareRoom = async () => {
     const url = `${window.location.origin}/remote?code=${view.room.code}`;
@@ -295,14 +294,14 @@ export default function RemoteGame() {
         </div>
         <div className="lineup">
           {view.players.map((player) => (
-            <Token key={player._id} name={player.name} variety={varietyOf(player._id)} note={player._id === meId ? "You" : player.connection === "hotseat" ? "Sharing a phone" : player.connected ? undefined : "Lost connection"}>
+            <Token key={player._id} name={player.name} look={lookOf(player._id)} note={player._id === meId ? "You" : player.connection === "hotseat" ? "Sharing a phone" : player.connected ? undefined : "Lost connection"}>
               {isHost && player._id !== meId && (
                 <button type="button" className="token-remove" aria-label={`Remove ${player.name}`} onClick={() => void act(() => client.removePlayer(credentials, player._id))}><span><X size={16} strokeWidth={3} aria-hidden="true"/></span></button>
               )}
             </Token>
           ))}
           {Array.from({ length: Math.max(0, missing) }, (_, index) => (
-            <div className="token is-empty" key={`empty-${index}`} aria-hidden="true"><Fruit variety={view.players.length + index}/><strong>Free seat</strong></div>
+            <div className="token is-empty" key={`empty-${index}`} aria-hidden="true"><Person look={view.players.length + index}/><strong>Free seat</strong></div>
           ))}
         </div>
         {isHost && view.players.length < 12 && (
@@ -324,8 +323,7 @@ export default function RemoteGame() {
               <div className="pair">
                 <label className="field">Imposters<select className="input" value={String(settings.imposterCount ?? "auto")} onChange={(event) => void act(() => client.settings(credentials, {imposterCount: event.target.value === "auto" ? "auto" : Number(event.target.value)}))}><option value="auto">Auto</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
                 <label className="field">Voice chat<select className="input" value={settings.voiceEnabled === false ? "off" : "on"} onChange={(event) => void act(() => client.settings(credentials, {voiceEnabled: event.target.value === "on"}))}><option value="on">On</option><option value="off">Off</option></select></label>
-                <label className="field">Hint strength<select className="input" value={settings.difficultyMode ?? "auto"} onChange={(event) => void act(() => client.settings(credentials, {difficultyMode: event.target.value as "auto" | "strong" | "balanced" | "indirect"}))}><option value="auto">Auto</option><option value="strong">Strong</option><option value="balanced">Balanced</option><option value="indirect">Indirect</option></select></label>
-                <label className="field">Hint style<select className="input" value={settings.hintPersonality ?? "mixed"} onChange={(event) => void act(() => client.settings(credentials, {hintPersonality: event.target.value as "mixed" | "classic" | "detective" | "sensory" | "storyteller" | "chaotic" | "cryptic"}))}>{HINT_PERSONALITIES.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+                <label className="field">Imposter’s hint<select className="input" value={settings.difficultyMode ?? "auto"} onChange={(event) => void act(() => client.settings(credentials, {difficultyMode: event.target.value as "auto" | "strong" | "balanced" | "indirect"}))}><option value="auto">Auto</option><option value="strong">Close</option><option value="balanced">Medium</option><option value="indirect">Vague</option></select></label>
               </div>
               <Packs groups={CONTENT_GROUPS} enabled={enabledGroups} onChange={(next) => void act(() => client.settings(credentials, { enabledGroups: next }))}/>
             </div>
@@ -371,7 +369,7 @@ export default function RemoteGame() {
         {problem}
         <button className="btn" onClick={() => { setActingAs(revealTarget); setShowRole(true); }}><Eye size={22} aria-hidden="true"/>{passingPhone ? `I’m ${nameOf(revealTarget)}, show me` : "Show my word"}</button>
       </>}>
-        <div className="pass-fruit"><Fruit variety={varietyOf(revealTarget)}/></div>
+        <div className="pass-person"><Person look={lookOf(revealTarget)}/></div>
         <p>{passingPhone ? "Pass the phone to" : "Nobody looking? This one’s for"}</p>
         <Big>{nameOf(revealTarget)}</Big>
       </Screen>
@@ -384,7 +382,7 @@ export default function RemoteGame() {
           setShowRole(false);
         })}><EyeOff size={22} aria-hidden="true"/>Hide it, I’m ready</button>
       </>}>
-        {info ? <RoleSecret info={info}/> : <p role="status">Getting your word…</p>}
+        {info ? <RoleSecret info={info} look={lookOf(revealTarget)}/> : <p role="status">Getting your word…</p>}
       </Screen>
     );
   }
@@ -408,11 +406,11 @@ export default function RemoteGame() {
     const peekInfo = roleInfo(peekRole, view.players);
     return (
       <Screen key="table" step={`clue-${clueRound}-${clueCount}`} onLeave={leave} status={roundStatus} toast={toast}>
-        <Queue people={round.speakingOrder.map((id) => ({ id, name: nameOf(id), variety: varietyOf(id) }))} at={clueCount}/>
+        <Queue people={round.speakingOrder.map((id) => ({ id, name: nameOf(id), look: lookOf(id) }))} at={clueCount}/>
         <div className="speaker" key={currentId}>
-          <Fruit variety={varietyOf(currentId)}/>
+          <Person look={lookOf(currentId)}/>
           <Big>{nameOf(currentId)}</Big>
-          <p className="lede">{currentId === meId ? "You’re up. One clue, not too obvious." : sharedSeat ? "You’re up. One clue, not too obvious." : "is giving a clue. Listen closely."}</p>
+          <p className="lede">{currentId === meId ? "You’re up. Say one word that fits, not too obvious." : sharedSeat ? "You’re up. Say one word that fits, not too obvious." : "is giving a clue. Listen closely."}</p>
         </div>
         {myTurn ? (
           <form className="section" onSubmit={(event) => {event.preventDefault(); setPeekWord(false); void act(() => client.clue(credentials, clue.trim() || "Spoken clue", currentId === meId ? undefined : currentId));}}>
@@ -446,7 +444,7 @@ export default function RemoteGame() {
           <h1 className="title">Who sounded off?</h1>
           <p className="lede">Talk it over. {remaining === 1 ? "One more round" : `${remaining} more rounds`} with the same word, then you vote.</p>
         </div>
-        <div className="lineup">{round.speakingOrder.map((id) => <Token key={id} name={nameOf(id)} variety={varietyOf(id)}/>)}</div>
+        <div className="lineup">{round.speakingOrder.map((id) => <Token key={id} name={nameOf(id)} look={lookOf(id)}/>)}</div>
         {voice}
         {chat}
         {problem}
@@ -475,7 +473,7 @@ export default function RemoteGame() {
         </div>
         <div className="suspects">
           {view.players.filter((player) => player._id !== pendingVoter).map((player) => (
-            <button type="button" disabled={busy} key={player._id} onClick={() => void act(() => client.vote(credentials, player._id, pendingVoter === meId ? undefined : pendingVoter))}><Token name={player.name} variety={varietyOf(player._id)}/></button>
+            <button type="button" disabled={busy} key={player._id} onClick={() => void act(() => client.vote(credentials, player._id, pendingVoter === meId ? undefined : pendingVoter))}><Token name={player.name} look={lookOf(player._id)}/></button>
           ))}
         </div>
         {chat}
@@ -485,7 +483,7 @@ export default function RemoteGame() {
   }
 
   const ballotRows = (votes: Record<string, string> | undefined) =>
-    Object.entries(votes ?? {}).map(([voterId, targetId]) => ({ voter: nameOf(voterId), target: nameOf(targetId), variety: varietyOf(targetId) }));
+    Object.entries(votes ?? {}).map(([voterId, targetId]) => ({ voter: nameOf(voterId), target: nameOf(targetId), look: lookOf(targetId) }));
 
   if (round.phase === "vote-reveal") {
     const accusedId = round.voteResolution?.accusedPlayerId;
@@ -497,7 +495,7 @@ export default function RemoteGame() {
       <Screen key="table" step="vote-reveal" onLeave={leave} status="Votes are in" toast={toast} actions={
         <button className="btn" disabled={busy} onClick={() => void act(() => client.continueAfterVotes(credentials))}>{tied ? "See who it was" : "Were you right?"}</button>
       }>
-        <Verdict picked={pickedIds.map((id) => ({ name: nameOf(id), variety: varietyOf(id) }))}/>
+        <Verdict picked={pickedIds.map((id) => ({ name: nameOf(id), look: lookOf(id) }))}/>
         <Ballots rows={ballotRows(round.votes)}/>
         {chat}
         {problem}
@@ -524,7 +522,7 @@ export default function RemoteGame() {
         <form className="section" onSubmit={(event) => {event.preventDefault(); if (guess.trim()) void act(() => client.guess(credentials, guess.trim(), guessAs === meId ? undefined : guessAs));}}>
           <div>
             <h1 className="title">Caught! Now steal it.</h1>
-            <p className="lede">Guess the exact word and the imposters still win.</p>
+            <p className="lede">Guess the word and the imposters still win.</p>
           </div>
           {guessRole && <dl className="facts" style={{ margin: 0 }}>
             <div><dt>Category</dt><dd>{guessRole.category}</dd></div>
@@ -557,7 +555,7 @@ export default function RemoteGame() {
         : <div className="waiting" role="status"><strong>Waiting for the host to start another game</strong></div>}
     </>}>
       <Result
-        imposters={imposters.map((player) => ({ name: player.name, variety: varietyOf(player._id) }))}
+        imposters={imposters.map((player) => ({ name: player.name, look: lookOf(player._id) }))}
         winner={recap.result.winner}
         reason={recap.result.reason}
         rows={ballotRows(recap.votes)}

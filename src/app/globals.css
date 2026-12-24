@@ -2,7 +2,7 @@
 
 /*
   Guava ground: the whole table can look. Plum ground: one pair of eyes only.
-  Pear green is the action colour on plum; plum is the action colour on guava.
+  Lime is the action colour on plum; plum is the action colour on guava.
 */
 :root {
   --guava: #f7a1b5;
@@ -10,8 +10,7 @@
   --guava-pale: #ffe8ed;
   --plum: #3a1130;
   --plum-lift: #54204a;
-  --pear: #c6d23c;
-  --leaf: #3f6b2f;
+  --lime: #c6d23c;
 
   --ease: cubic-bezier(.16, 1, .3, 1);
   --gutter: 22px;
@@ -35,7 +34,7 @@
   --ink: var(--guava-pale);
   --quiet: #e9b3c4;
   --rule: rgb(255 232 237 / .22);
-  --action: var(--pear);
+  --action: var(--lime);
   --on-action: var(--plum);
   --alarm: #ffb7a6;
 }
@@ -49,11 +48,11 @@ button, summary, select, label { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 h1, h2, p, dl, dd, ul, ol, fieldset { margin: 0; padding: 0; border: 0; }
 ul, ol { list-style: none; }
-::selection { background: var(--pear); color: var(--plum); }
+::selection { background: var(--lime); color: var(--plum); }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.fruit { display: block; width: 100%; height: auto; overflow: visible; }
+.person { display: block; width: 100%; height: auto; overflow: visible; }
 
 /* Type */
 .wordmark, .big, .title, .ballots-count, .code { font-family: var(--font-display), sans-serif; font-weight: 400; }
@@ -70,17 +69,17 @@ ul, ol { list-style: none; }
 
 /* Front page */
 .home { min-height: 100dvh; display: flex; flex-direction: column; background: var(--ground); color: var(--ink); overflow: hidden; }
-.crate { position: relative; flex: 1 1 0; min-height: 300px; overflow: hidden; background: var(--plum); }
-.crate-grid {
+.crowd { position: relative; flex: 1 1 0; min-height: 300px; overflow: hidden; background: var(--plum); }
+.crowd-grid {
   --cell: clamp(74px, 21vw, 128px);
   position: absolute; inset: calc(var(--cell) * -.3) calc(var(--cell) * -.35) auto;
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--cell), 1fr)); gap: 6px 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--cell), 1fr)); gap: 0;
 }
-.crate-cell { display: block; padding: 0 4%; border: 0; background: none; transform: rotate(var(--tilt)); }
-.crate-odd { animation: settle .5s var(--ease); }
-.crate-odd:focus-visible { outline-color: var(--guava-pale); outline-offset: -4px; border-radius: 40%; }
-.crate-cell.nudge { animation: nudge .4s ease-out; }
-.crate-line {
+.crowd-cell { display: block; margin: 0 -3% -34%; padding: 0; border: 0; background: none; transform: rotate(var(--tilt)); }
+.crowd-odd { animation: settle .5s var(--ease); }
+.crowd-odd:focus-visible { outline-color: var(--guava-pale); outline-offset: -4px; border-radius: 40%; }
+.crowd-cell.nudge { animation: nudge .4s ease-out; }
+.crowd-line {
   position: absolute; left: var(--gutter); bottom: 16px; padding: 9px 15px; border-radius: 12px;
   background: var(--plum); color: var(--guava-pale); font-weight: 600; pointer-events: none;
 }
@@ -156,28 +155,28 @@ select.input { appearance: none; padding-right: 42px; background-image: url("dat
 /* Players */
 .lineup { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 24px 8px; }
 .token { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
-.token .fruit { width: 62px; margin-bottom: 8px; }
+.token .person { width: 62px; margin-bottom: 8px; }
 .token strong { max-width: 100%; line-height: 1.2; overflow-wrap: anywhere; }
 .token small { color: var(--quiet); font-size: .875rem; line-height: 1.3; }
 .token-remove { position: absolute; top: -14px; left: -8px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; border-radius: 50%; }
 .token-remove span { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--ground); }
 .lineup > .token { animation: settle .45s var(--ease); }
-.token.is-empty .fruit { opacity: .28; filter: brightness(0); }
+.token.is-empty .person { opacity: .28; filter: brightness(0); }
 .token.is-empty strong { color: var(--quiet); font-weight: 500; }
 
 .picked { display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; padding-top: 8px; }
-.picked .fruit { width: min(32vw, 140px, 20dvh); }
+.picked .person { width: min(32vw, 140px, 20dvh); }
 .picked-pair { display: flex; justify-content: center; gap: 12px; }
-.picked-pair .fruit { width: min(22vw, 96px, 15dvh); }
+.picked-pair .person { width: min(22vw, 96px, 15dvh); }
 
 .invite { display: flex; align-items: end; justify-content: space-between; gap: 12px; }
 .invite p { font-weight: 700; }
 .code { font-size: min(12vw, 3.25rem); line-height: 1; letter-spacing: .06em; }
 
 /* Passing and revealing */
-.pass-fruit { width: min(38vw, 170px, 24dvh); }
+.pass-person { width: min(38vw, 170px, 24dvh); }
 .role { width: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; }
-.role-fruit { width: min(26vw, 118px, 16dvh); }
+.role-person { width: min(26vw, 118px, 16dvh); }
 .role-line { margin-top: 16px; font-size: 1.375rem; font-weight: 700; line-height: 1.2; }
 .role-word { width: 100%; min-height: 190px; margin: 18px 0; padding: 22px 14px; display: grid; align-content: center; gap: 10px; border-radius: 26px; background: var(--guava); color: var(--plum); animation: open .55s var(--ease); }
 .role-word p:not(.big) { font-weight: 600; }
@@ -188,13 +187,13 @@ select.input { appearance: none; padding-right: 42px; background-image: url("dat
 .queue li { flex: 1 0 64px; max-width: 96px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: .9375rem; line-height: 1.2; text-align: center; transition: opacity .2s; }
 .queue li:first-child { margin-left: auto; }
 .queue li:last-child { margin-right: auto; }
-.queue .fruit { width: 32px; transition: transform .35s var(--ease); }
+.queue .person { width: 32px; transition: transform .35s var(--ease); }
 .queue span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-inline: 2px; }
-.queue [data-state="done"] .fruit { opacity: .4; }
-.queue [data-state="now"] .fruit { transform: translateY(-6px) scale(1.18); }
+.queue [data-state="done"] .person { opacity: .4; }
+.queue [data-state="now"] .person { transform: translateY(-6px) scale(1.18); }
 .queue [data-state="now"] span { font-weight: 800; }
 .speaker { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; animation: settle .45s var(--ease); }
-.speaker > .fruit { width: min(36vw, 160px, 22dvh); }
+.speaker > .person { width: min(36vw, 160px, 22dvh); }
 .peek { width: 100%; display: grid; gap: 3px; padding: 13px 18px; border-radius: 18px; background: var(--plum); color: var(--guava-pale); text-align: center; }
 .peek strong { font-size: 1.375rem; line-height: 1.2; overflow-wrap: anywhere; }
 
@@ -203,11 +202,11 @@ select.input { appearance: none; padding-right: 42px; background-image: url("dat
 .suspects button { min-height: 134px; padding: 14px 6px 12px; border: 0; border-radius: 22px; background: var(--lift); transition: background-color .15s, transform .15s var(--ease); }
 .suspects button:hover:not(:disabled) { background: color-mix(in oklab, var(--lift) 82%, var(--ink)); }
 .suspects button:active:not(:disabled) { transform: scale(.97); }
-.suspects .token .fruit { width: 56px; }
+.suspects .token .person { width: 56px; }
 
 .ballots li { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1.5px solid var(--rule); }
 .ballots li:last-child { border-bottom: 0; }
-.ballots .fruit { flex: none; width: 40px; }
+.ballots .person { flex: none; width: 40px; }
 .ballots li > span:nth-of-type(1) { flex: 1; min-width: 0; }
 .ballots-count { flex: none; min-width: 1.1em; font-size: 2.25rem; line-height: 1; text-align: center; }
 .ballots strong, .ballots small { display: block; line-height: 1.3; overflow-wrap: anywhere; }
@@ -219,8 +218,8 @@ select.input { appearance: none; padding-right: 42px; background-image: url("dat
 .result-cast .token { flex: 0 1 210px; }
 .result-cast .token strong { font-family: var(--font-display), sans-serif; font-weight: 400; font-size: calc(2.5rem - var(--cast) * .4rem); line-height: 1.05; }
 .unmasked { position: relative; display: block; width: min(100%, 21dvh, 158px); margin-bottom: 12px; }
-.token .unmasked .fruit { width: 100%; margin: 0; }
-.unmasked-pear { position: absolute; inset: 0; opacity: 0; }
+.token .unmasked .person { width: 100%; margin: 0; }
+.unmasked-before { position: absolute; inset: 0; opacity: 0; }
 .result .title { text-align: center; }
 .result .lede { justify-self: center; text-align: center; }
 .facts { margin-top: 28px; border-block: 1.5px solid var(--rule); }
@@ -251,19 +250,19 @@ select.input { appearance: none; padding-right: 42px; background-image: url("dat
 
 @media (min-width: 760px) {
   .home-panel { grid-template-columns: 1fr minmax(300px, 380px); align-items: end; gap: 24px 56px; padding: 32px max(40px, 4vw) 40px; }
-  .crate-line { left: max(40px, 4vw); bottom: 22px; }
+  .crowd-line { left: max(40px, 4vw); bottom: 22px; }
   .home-name { font-size: min(15vw, 11rem); }
 }
 @media (max-height: 640px) {
-  .crate { min-height: 220px; }
-  .crate-line { opacity: 0; }
+  .crowd { min-height: 220px; }
+  .crowd-line { opacity: 0; }
   .screen-top { padding-top: max(4px, env(safe-area-inset-top)); }
   .screen-body { padding: 10px 0 16px; gap: 18px; }
   .screen-actions { gap: 8px; padding-top: 8px; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
   .screen-actions .btn { min-height: 50px; }
   .queue { padding-top: 6px; }
   .speaker { gap: 6px; }
-  .speaker > .fruit, .role-fruit { width: 13dvh; }
+  .speaker > .person, .role-person { width: 13dvh; }
   .speaker .big { font-size: min(13vw, 3rem); }
   .role-word { min-height: 150px; margin: 12px 0; padding: 14px; }
 }
@@ -271,12 +270,14 @@ select.input { appearance: none; padding-right: 42px; background-image: url("dat
 @keyframes settle { from { transform: scale(.82) rotate(var(--tilt, 0deg)); } }
 @keyframes nudge { 25% { transform: rotate(calc(var(--tilt) - 13deg)); } 60% { transform: rotate(calc(var(--tilt) + 9deg)); } }
 @keyframes open { from { clip-path: inset(48% 0 48% 0 round 26px); } to { clip-path: inset(0 0 0 0 round 26px); } }
-@keyframes mask-off { 0%, 55% { opacity: 1; transform: none; } 65% { transform: rotate(-7deg); } 75% { transform: rotate(7deg); opacity: 1; } 100% { opacity: 0; transform: scaleX(.1); } }
-@keyframes show-pit { 0% { transform: scaleX(.1); opacity: 0; } 1% { opacity: 1; } 100% { transform: none; } }
+@keyframes mask-off { 0%, 55% { opacity: 1; transform: none; } 65% { transform: rotate(-7deg); } 75% { transform: rotate(7deg); opacity: 1; } 99% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes appear { from { opacity: 0; } }
+@keyframes disguise-on { from { opacity: 0; transform: translateY(-46px) rotate(-14deg); } 40% { opacity: 1; } }
 
 @media (prefers-reduced-motion: no-preference) {
-  .unmasked-pear { animation: mask-off 1.15s ease-in both; }
-  .unmasked-avocado { animation: show-pit .6s 1.15s var(--ease) both; }
+  .unmasked-before { animation: mask-off 1.15s ease-in both; }
+  .unmasked-after { animation: appear .01s 1.15s both; }
+  .unmasked-after .disguise { animation: disguise-on .5s 1.15s var(--ease) both; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

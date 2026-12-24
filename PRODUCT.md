@@ -7,7 +7,7 @@ web
 Groups of three to twelve friends or family, in one room or on a call, playing in short bursts in the evening. Many play by passing a single phone around the table, so screens are read at arm's length, in dim living rooms and bright kitchens, by people who are talking and laughing at the same time. Nobody has read any rules.
 
 ## Product purpose
-Imposter is a social deduction word game. Civilians all see the same secret word. Imposters see only its category and a hint. Everyone gives one spoken clue at a time for three rounds, then votes. A caught imposter gets one chance to guess the word and steal the win.
+Imposter is a social deduction word game. Civilians all see the same secret word. Imposters see only its category and a hint that is close enough to bluff with but does not give the word away. Everyone gives a one-word spoken clue at a time for three rounds, then votes. A caught imposter gets one chance to guess the word and steal the win.
 
 ## Positioning
 A real parlour game that happens to live on a phone. The phone deals secrets and keeps score; the game happens in the room.

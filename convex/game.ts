@@ -5,13 +5,10 @@ import type { DataModel, Id } from "./_generated/dataModel";
 import {
   chooseNonRepeatingWord,
   getHint,
-  selectHintStyle,
-  type HintStyle,
-  type HintStyleSelection,
+  guessIsRight,
 } from "../src/lib/content";
 import {
   autoImposterCount,
-  guessesMatch,
   resolveImposterCount,
   ROUNDS_PER_MATCH,
   roomHintStrength,
@@ -45,7 +42,6 @@ interface PlayerDoc {
 
 interface RoomSettings {
   imposterCount?: "auto" | number;
-  hintPersonality?: HintStyleSelection;
   difficultyMode?: "auto" | "strong" | "balanced" | "indirect" | "easy" | "hard";
   voiceEnabled?: boolean;
   enabledGroups?: string[];
@@ -57,7 +53,6 @@ interface SecretContent {
   categoryId: string;
   category: string;
   imposterHint: string;
-  hintPersonality: HintStyle;
   hintStrength: HintStrength;
 }
 
@@ -223,21 +218,6 @@ function asHintStrength(value: string | undefined): HintStrength {
   return "balanced";
 }
 
-function hintStyle(settings: RoomSettings): HintStyleSelection {
-  const style = settings.hintPersonality;
-  if (
-    style === "classic" ||
-    style === "detective" ||
-    style === "sensory" ||
-    style === "storyteller" ||
-    style === "chaotic" ||
-    style === "cryptic"
-  ) {
-    return style;
-  }
-  return "mixed";
-}
-
 function publicPlayer(player: PlayerDoc) {
   return {
     _id: player._id,
@@ -258,7 +238,6 @@ function publicRound(round: RoundState | undefined) {
             answer: round.secret.answer,
             category: round.secret.category,
             hint: round.secret.imposterHint,
-            personality: round.secret.hintPersonality,
             strength: round.secret.hintStrength,
           },
           roles: round.roles,
@@ -451,12 +430,9 @@ export const startRound = mutation({
     const word = chooseNonRepeatingWord({
       seed,
       excludeWords: room.usedWordIds,
-      recentCategories: room.recentCategoryIds,
-      categoryCooldown: Math.min(5, room.recentCategoryIds.length),
-      groups: enabledGroups.length > 0 ? enabledGroups : undefined,
+      recentCategories: room.recentCategoryIds.slice(0, 3),
+      groups: enabledGroups,
     });
-    if (!word) fail("No unused words remain");
-    const selectedStyle = selectHintStyle(hintStyle(room.settings), word, seed);
     const current = asHintStrength(room.currentStrength);
     const { strength: selectedStrength } = roomHintStrength({
       mode: mapDifficultyMode(room.settings.difficultyMode),
@@ -470,14 +446,8 @@ export const startRound = mutation({
       answer: word.word,
       categoryId: word.categoryId,
       category: word.category,
-      hintPersonality: selectedStyle,
       hintStrength: selectedStrength,
-      imposterHint: getHint({
-        word,
-        style: selectedStyle,
-        strength: selectedStrength,
-        seed,
-      }),
+      imposterHint: getHint(word, selectedStrength),
     };
     const round: RoundState = {
       number: 1,
@@ -499,7 +469,7 @@ export const startRound = mutation({
       phase: "reveal",
       round,
       currentStrength: selectedStrength,
-      usedWordIds: [...room.usedWordIds, word.id],
+      usedWordIds: [...room.usedWordIds.filter((id) => id !== word.id), word.id],
       recentCategoryIds: [
         word.categoryId,
         ...room.recentCategoryIds.filter((id) => id !== word.categoryId),
@@ -543,7 +513,6 @@ export const view = query({
         role,
         category: round.secret.category,
         hint: round.secret.imposterHint,
-        personality: round.secret.hintPersonality,
         strength: round.secret.hintStrength,
         fellowImposterIds: Object.keys(round.roles).filter(
           (id) => id !== playerId && round.roles[id] === "imposter",
@@ -704,7 +673,7 @@ export const submitGuess = mutation({
     if (round.guessUsed) fail("The team guess was already used");
     const guess = args.guess.trim().replace(/\s+/gu, " ");
     if (!guess || guess.length > 100) fail("Guess must be 1 to 100 characters");
-    const correct = guessesMatch(guess, round.secret.answer);
+    const correct = guessIsRight(guess, round.secret.answer);
     const resolved = completed(
       { ...round, guessUsed: true },
       correct ? "imposters" : "civilians",

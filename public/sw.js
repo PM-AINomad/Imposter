@@ -1,4 +1,4 @@
-const CACHE = "imposter-v2";
+const CACHE = "imposter-v3";
 const SHELL = ["/", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
