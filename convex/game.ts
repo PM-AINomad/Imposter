@@ -2,20 +2,8 @@ import type { GenericMutationCtx, GenericQueryCtx } from "convex/server";
 import { v } from "convex/values";
 import type { DataModel, Id } from "./_generated/dataModel";
 
-import {
-  chooseNonRepeatingWord,
-  getHint,
-  guessIsRight,
-} from "../src/lib/content";
-import {
-  autoImposterCount,
-  resolveImposterCount,
-  ROUNDS_PER_MATCH,
-  roomHintStrength,
-  type HintStrength,
-  type HintStrengthMode,
-  type ImposterCountSetting,
-} from "../src/lib/rules";
+import { getHint, guessIsRight, pickFresh, SECRET_WORDS, WORD_PACKS, type HintSetting } from "../src/lib/content";
+import { imposterCount, ROUNDS_PER_GAME, type ImposterSetting } from "../src/lib/rules";
 import { mutation, query } from "./_generated/server";
 
 type Phase = "lobby" | "reveal" | "clues" | "round-break" | "vote" | "vote-reveal" | "guess" | "recap";
@@ -34,15 +22,14 @@ interface PlayerDoc {
   connection: "remote" | "hotseat";
   voiceMode: "open" | "push" | "listen";
   connected: boolean;
-  sessionSignals: Array<"caught" | "won">;
   joinedAt: number;
   controllerSeatToken?: string;
   deviceId?: string;
 }
 
 interface RoomSettings {
-  imposterCount?: "auto" | number;
-  difficultyMode?: "auto" | "strong" | "balanced" | "indirect" | "easy" | "hard";
+  imposterCount?: ImposterSetting;
+  hintPersonality?: HintSetting;
   voiceEnabled?: boolean;
   enabledGroups?: string[];
 }
@@ -50,10 +37,8 @@ interface RoomSettings {
 interface SecretContent {
   wordId: string;
   answer: string;
-  categoryId: string;
   category: string;
   imposterHint: string;
-  hintStrength: HintStrength;
 }
 
 interface VoteResolution {
@@ -61,11 +46,6 @@ interface VoteResolution {
   accusedPlayerId: string | null;
   tied: boolean;
   accusedRole: Role | null;
-}
-
-interface MatchScore {
-  civilians: number;
-  imposters: number;
 }
 
 interface RoundResult {
@@ -93,8 +73,6 @@ interface RoundState {
   voteResolution: VoteResolution | null;
   guessUsed: boolean;
   result: RoundResult | null;
-  matchScore?: MatchScore;
-  rematchRequestedBy: string[];
 }
 
 interface RoomDoc {
@@ -102,11 +80,9 @@ interface RoomDoc {
   code: string;
   hostToken: string;
   hostPlayerId?: PlayerId;
-  currentStrength?: string;
   phase: string;
   settings: RoomSettings;
   usedWordIds: string[];
-  recentCategoryIds: string[];
   round?: RoundState;
   updatedAt: number;
 }
@@ -193,31 +169,6 @@ function shuffled<T>(values: readonly T[]): T[] {
   return result;
 }
 
-function selectedImposterCount(settings: RoomSettings, playerCount: number): number {
-  const configured = settings.imposterCount;
-  if (configured === 1 || configured === 2 || configured === 3) {
-    return resolveImposterCount(configured, playerCount);
-  }
-  return resolveImposterCount(
-    autoImposterCount(playerCount) as ImposterCountSetting,
-    playerCount,
-  );
-}
-
-function mapDifficultyMode(mode: RoomSettings["difficultyMode"]): HintStrengthMode {
-  if (mode === "easy" || mode === "strong") return "strong";
-  if (mode === "hard" || mode === "indirect") return "indirect";
-  if (mode === "balanced") return "balanced";
-  return "auto";
-}
-
-function asHintStrength(value: string | undefined): HintStrength {
-  if (value === "strong" || value === "balanced" || value === "indirect") {
-    return value;
-  }
-  return "balanced";
-}
-
 function publicPlayer(player: PlayerDoc) {
   return {
     _id: player._id,
@@ -238,7 +189,6 @@ function publicRound(round: RoundState | undefined) {
             answer: round.secret.answer,
             category: round.secret.category,
             hint: round.secret.imposterHint,
-            strength: round.secret.hintStrength,
           },
           roles: round.roles,
           votes: round.votes,
@@ -260,12 +210,10 @@ function publicRound(round: RoundState | undefined) {
           tied: round.voteResolution.tied,
         }
       : null,
-    rematchRequestedBy: round.rematchRequestedBy,
     votes:
       round.phase === "vote-reveal" || round.phase === "guess" || round.phase === "recap"
         ? round.votes
         : {},
-    matchScore: round.matchScore ?? { civilians: 0, imposters: 0 },
     recap,
   };
 }
@@ -300,14 +248,9 @@ function completed(
   reason: RoundResult["reason"],
   guessedAnswer: string | null,
 ): RoundState {
-  const current = round.matchScore ?? { civilians: 0, imposters: 0 };
   return {
     ...round,
     phase: "recap",
-    matchScore: {
-      civilians: current.civilians + (winner === "civilians" ? 1 : 0),
-      imposters: current.imposters + (winner === "imposters" ? 1 : 0),
-    },
     result: {
       winner,
       reason,
@@ -327,29 +270,10 @@ function withClue(round: RoundState, playerId: string, clue: string): RoundState
     return { ...round, phase: "clues", clues };
   }
   const clueRound = round.clueRound ?? 1;
-  if (clueRound < ROUNDS_PER_MATCH) {
+  if (clueRound < ROUNDS_PER_GAME) {
     return { ...round, phase: "round-break", clues, clueRound };
   }
   return { ...round, phase: "vote", clues, clueRound };
-}
-
-async function markOutcomeSignals(
-  ctx: MutationCtx,
-  players: PlayerDoc[],
-  round: RoundState,
-): Promise<void> {
-  const winner = round.result?.winner;
-  if (!winner) return;
-  const signal: "caught" | "won" = winner === "imposters" ? "won" : "caught";
-  await Promise.all(
-    players.map((player) => {
-      const role = round.roles[player._id];
-      if (role !== "imposter") return Promise.resolve();
-      return ctx.db.patch(player._id, {
-        sessionSignals: [...player.sessionSignals, signal].slice(-20),
-      });
-    }),
-  );
 }
 
 async function persistVoteRound(
@@ -416,38 +340,20 @@ export const startRound = mutation({
 
     await clearMessages(ctx, room._id);
 
-    const imposterCount = selectedImposterCount(room.settings, players.length);
     const roleOrder = shuffled(players.map((player) => String(player._id)));
-    const imposters = new Set(roleOrder.slice(0, imposterCount));
+    const imposters = new Set(roleOrder.slice(0, imposterCount(room.settings.imposterCount ?? "auto", players.length)));
     const roles = Object.fromEntries(
       players.map((player) => [
         String(player._id),
         imposters.has(String(player._id)) ? "imposter" : "civilian",
       ]),
     ) as Record<string, Role>;
-    const seed = `${room._id}|${Date.now()}|${Math.random()}`;
-    const enabledGroups = room.settings.enabledGroups ?? [];
-    const word = chooseNonRepeatingWord({
-      seed,
-      excludeWords: room.usedWordIds,
-      recentCategories: room.recentCategoryIds.slice(0, 3),
-      groups: enabledGroups,
-    });
-    const current = asHintStrength(room.currentStrength);
-    const { strength: selectedStrength } = roomHintStrength({
-      mode: mapDifficultyMode(room.settings.difficultyMode),
-      current,
-      imposterSignals: players
-        .filter((player) => imposters.has(String(player._id)))
-        .map((player) => player.sessionSignals),
-    });
+    const word = pickFresh(SECRET_WORDS, room.usedWordIds, room.settings.enabledGroups ?? []);
     const secret: SecretContent = {
       wordId: word.id,
       answer: word.word,
-      categoryId: word.categoryId,
       category: word.category,
-      hintStrength: selectedStrength,
-      imposterHint: getHint(word, selectedStrength),
+      imposterHint: getHint(word, room.settings.hintPersonality ?? "classic"),
     };
     const round: RoundState = {
       number: 1,
@@ -462,18 +368,11 @@ export const startRound = mutation({
       voteResolution: null,
       guessUsed: false,
       result: null,
-      matchScore: { civilians: 0, imposters: 0 },
-      rematchRequestedBy: [],
     };
     await ctx.db.patch(room._id, {
       phase: "reveal",
       round,
-      currentStrength: selectedStrength,
       usedWordIds: [...room.usedWordIds.filter((id) => id !== word.id), word.id],
-      recentCategoryIds: [
-        word.categoryId,
-        ...room.recentCategoryIds.filter((id) => id !== word.categoryId),
-      ].slice(0, 12),
       updatedAt: Date.now(),
     });
     return { roundNumber: round.number };
@@ -513,7 +412,6 @@ export const view = query({
         role,
         category: round.secret.category,
         hint: round.secret.imposterHint,
-        strength: round.secret.hintStrength,
         fellowImposterIds: Object.keys(round.roles).filter(
           (id) => id !== playerId && round.roles[id] === "imposter",
         ),
@@ -530,6 +428,7 @@ export const view = query({
         phase: room.phase,
         settings: room.settings,
       },
+      packs: WORD_PACKS,
       players: players.map(publicPlayer),
       me: publicPlayer(me),
       round: publicRound(round),
@@ -614,7 +513,7 @@ export const continueClueRound = mutation({
     await authorizeSeat(ctx, room._id, args.seatToken);
     if (room.phase !== "round-break" || !room.round) return;
     const clueRound = room.round.clueRound ?? 1;
-    if (clueRound >= ROUNDS_PER_MATCH) fail("The speaking rounds are already finished");
+    if (clueRound >= ROUNDS_PER_GAME) fail("The speaking rounds are already finished");
     const next: RoundState = {
       ...room.round,
       phase: "clues",
@@ -680,13 +579,11 @@ export const submitGuess = mutation({
       correct ? "correct-guess" : "incorrect-guess",
       guess,
     );
-    const players = await loadPlayers(ctx, room._id);
     await ctx.db.patch(room._id, {
       phase: "recap",
       round: resolved,
       updatedAt: Date.now(),
     });
-    await markOutcomeSignals(ctx, players, resolved);
   },
 });
 
@@ -698,7 +595,6 @@ export const continueAfterVotes = mutation({
     const round = requireRound(room, "vote-reveal");
     const voteResolution = round.voteResolution;
     if (!voteResolution) fail("Votes are not resolved");
-    const players = await loadPlayers(ctx, room._id);
     let resolved: RoundState;
     if (voteResolution.tied) {
       resolved = completed(round, "imposters", "vote-tie", null);
@@ -712,7 +608,6 @@ export const continueAfterVotes = mutation({
       round: resolved as never,
       updatedAt: Date.now(),
     });
-    if (resolved.phase === "recap") await markOutcomeSignals(ctx, players, resolved);
   },
 });
 
@@ -799,25 +694,3 @@ export const skipDisconnected = mutation({
   },
 });
 
-export const requestRematch = mutation({
-  args: {
-    roomId: v.id("rooms"),
-    seatToken: v.string(),
-    onBehalfOf: v.optional(v.id("players")),
-  },
-  handler: async (ctx, args) => {
-    const room = await loadRoom(ctx, args.roomId);
-    const player = await authorizeActor(ctx, room._id, args.seatToken, args.onBehalfOf);
-    const round = requireRound(room, "recap");
-    const playerId = String(player._id);
-    const rematchRequestedBy = round.rematchRequestedBy.includes(playerId)
-      ? round.rematchRequestedBy
-      : [...round.rematchRequestedBy, playerId];
-    await ctx.db.patch(room._id, {
-      round: { ...round, rematchRequestedBy },
-      updatedAt: Date.now(),
-    });
-    const players = await loadPlayers(ctx, room._id);
-    return { ready: rematchRequestedBy.length === players.length };
-  },
-});

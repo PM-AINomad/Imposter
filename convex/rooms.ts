@@ -1,5 +1,7 @@
-import { mutation, query } from "./_generated/server";
+import { mutation } from "./_generated/server";
 import { v, type GenericId } from "convex/values";
+
+import { HINT_OPTIONS } from "../src/lib/content";
 
 const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const roomCode = () => Array.from({ length: 6 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join("");
@@ -17,54 +19,6 @@ function requireToken(value: string, label: string): string {
 function randomSeatToken(): string {
   const bytes = Array.from({ length: 48 }, () => Math.floor(Math.random() * 16).toString(16));
   return bytes.join("");
-}
-
-function publicRound(round: unknown): unknown {
-  if (!round || typeof round !== "object") return undefined;
-  const value = round as Record<string, unknown>;
-  const isRecap = value.phase === "recap";
-  const resolution =
-    value.voteResolution && typeof value.voteResolution === "object"
-      ? (value.voteResolution as Record<string, unknown>)
-      : null;
-  const result =
-    isRecap && value.result && typeof value.result === "object"
-      ? (value.result as Record<string, unknown>)
-      : null;
-  return {
-    number: value.number,
-    phase: value.phase,
-    speakingOrder: value.speakingOrder,
-    revealedBy: value.revealedBy,
-    clues: value.clues,
-    votedPlayerIds:
-      value.votes && typeof value.votes === "object"
-        ? Object.keys(value.votes)
-        : [],
-    voteResolution: resolution
-      ? {
-          counts: resolution.counts,
-          accusedPlayerId: resolution.accusedPlayerId,
-          tied: resolution.tied,
-        }
-      : null,
-    result: result
-      ? {
-          winner: result.winner,
-          reason: result.reason,
-          accusedPlayerId: result.accusedPlayerId,
-        }
-      : null,
-    rematchRequestedBy: value.rematchRequestedBy,
-  };
-}
-
-function mapDifficultyMode(mode: unknown): "auto" | "strong" | "balanced" | "indirect" {
-  if (mode === "easy" || mode === "strong") return "strong";
-  if (mode === "hard" || mode === "indirect") return "indirect";
-  if (mode === "balanced") return "balanced";
-  if (mode === "auto") return "auto";
-  throw new Error("Invalid difficulty mode");
 }
 
 function nextHostPlayerId(
@@ -94,6 +48,7 @@ export const create = mutation({
     connection: connectionValidator,
     voiceMode: v.optional(voiceModeValidator),
     deviceId: v.optional(v.string()),
+    // Pages opened before hint strength was removed still send these two.
     currentStrength: v.optional(v.union(v.literal("strong"), v.literal("balanced"), v.literal("indirect"))),
     hintSignals: v.optional(v.array(v.union(v.literal("caught"), v.literal("won")))),
   },
@@ -103,15 +58,13 @@ export const create = mutation({
     const name = args.name.trim().slice(0, 30);
     if (!name) throw new Error("Name is required");
     const deviceId = args.deviceId?.trim() || undefined;
-    const hintSignals = (args.hintSignals ?? []).slice(-12);
     let code = roomCode();
     while (await ctx.db.query("rooms").withIndex("by_code", q => q.eq("code", code)).unique()) code = roomCode();
     const roomId = await ctx.db.insert("rooms", {
-      code, hostToken, phase: "lobby", usedWordIds: [], recentCategoryIds: [],
-      currentStrength: args.currentStrength ?? "balanced",
+      code, hostToken, phase: "lobby", usedWordIds: [],
       settings: {
         imposterCount: "auto",
-        difficultyMode: "auto",
+        hintPersonality: "classic",
         voiceEnabled: true,
         enabledGroups: [],
       },
@@ -121,7 +74,6 @@ export const create = mutation({
       roomId, seatToken, name, connection: args.connection,
       voiceMode: args.voiceMode ?? "push",
       connected: true,
-      sessionSignals: hintSignals,
       joinedAt: Date.now(),
       ...(deviceId ? { deviceId } : {}),
     });
@@ -179,7 +131,6 @@ export const join = mutation({
       connection: args.connection ?? "remote",
       voiceMode: args.voiceMode ?? "push",
       connected: true,
-      sessionSignals: [],
       joinedAt: Date.now(),
       ...(deviceId ? { deviceId } : {}),
     });
@@ -216,7 +167,6 @@ export const addHotseat = mutation({
       connection: "hotseat",
       voiceMode: "listen",
       connected: true,
-      sessionSignals: [],
       joinedAt: Date.now(),
       controllerSeatToken: hostPlayer.seatToken,
     });
@@ -306,36 +256,6 @@ export const leave = mutation({
   },
 });
 
-export const byCode = query({
-  args: { code: v.string() },
-  handler: async (ctx, { code }) => {
-    const room = await ctx.db.query("rooms").withIndex("by_code", q => q.eq("code", code.toUpperCase())).unique();
-    if (!room) return null;
-    const players = await ctx.db.query("players").withIndex("by_room", q => q.eq("roomId", room._id)).collect();
-    return {
-      room: {
-        _id: room._id,
-        _creationTime: room._creationTime,
-        code: room.code,
-        phase: room.phase,
-        settings: room.settings,
-        updatedAt: room.updatedAt,
-        round: publicRound(room.round),
-      },
-      players: players.map(player => ({
-        _id: player._id,
-        _creationTime: player._creationTime,
-        roomId: player.roomId,
-        name: player.name,
-        connection: player.connection,
-        voiceMode: player.voiceMode,
-        connected: player.connected,
-        joinedAt: player.joinedAt,
-      })),
-    };
-  },
-});
-
 export const updateSettings = mutation({
   args: { roomId: v.id("rooms"), hostToken: v.string(), settings: v.any() },
   handler: async (ctx, args) => {
@@ -354,8 +274,9 @@ export const updateSettings = mutation({
       }
       next.imposterCount = count;
     }
-    if ("difficultyMode" in settings) {
-      next.difficultyMode = mapDifficultyMode(settings.difficultyMode);
+    if ("hintPersonality" in settings) {
+      if (!HINT_OPTIONS.some((option) => option.id === settings.hintPersonality)) throw new Error("Invalid hint style");
+      next.hintPersonality = settings.hintPersonality;
     }
     if ("voiceEnabled" in settings) {
       if (typeof settings.voiceEnabled !== "boolean") throw new Error("Invalid voice setting");

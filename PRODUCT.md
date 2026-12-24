@@ -9,6 +9,8 @@ Groups of three to twelve friends or family, in one room or on a call, playing i
 ## Product purpose
 Imposter is a social deduction word game. Civilians all see the same secret word. Imposters see only its category and a hint that is close enough to bluff with but does not give the word away. Everyone gives a one-word spoken clue at a time for three rounds, then votes. A caught imposter gets one chance to guess the word and steal the win.
 
+One phone also plays Undercover (everyone gets a word, one is slightly different, nobody is told whose) and Wild Card (one imposter, two, none or everyone). People should want another game straight away: a new game is one tap, the setup is remembered, and words do not repeat.
+
 ## Positioning
 A real parlour game that happens to live on a phone. The phone deals secrets and keeps score; the game happens in the room.
 

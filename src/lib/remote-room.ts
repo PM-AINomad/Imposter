@@ -1,4 +1,5 @@
-import { loadHintMemory } from "./career";
+import type { HintSetting } from "./content";
+import type { ImposterSetting } from "./rules";
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
@@ -41,15 +42,13 @@ export interface RemoteRound {
   clues: Record<string, string>;
   votedPlayerIds: string[];
   votes: Record<string, string>;
-  matchScore: { civilians: number; imposters: number };
   voteResolution: {
     counts: Record<string, number>;
     accusedPlayerId: string | null;
     tied: boolean;
   } | null;
-  rematchRequestedBy: string[];
   recap: {
-    secret: { answer: string; category: string; hint: string; strength: string };
+    secret: { answer: string; category: string; hint: string };
     roles: Record<string, "civilian" | "imposter">;
     votes: Record<string, string>;
     result: {
@@ -69,22 +68,24 @@ export interface RemoteRoomView {
     phase: "lobby" | RemoteRound["phase"];
     settings: {
       voiceEnabled?: boolean;
-      imposterCount?: "auto" | number;
-      difficultyMode?: string;
+      imposterCount?: ImposterSetting;
+      hintPersonality?: HintSetting;
       enabledGroups?: string[];
     };
   };
+  /** The word packs this server deals from. */
+  packs?: readonly string[];
   players: RemotePlayer[];
   me: RemotePlayer;
   round: RemoteRound | null;
   privateRole:
     | { role: "civilian"; secret: { answer: string; category: string } }
-    | { role: "imposter"; category: string; hint: string; strength: string; fellowImposterIds: string[] }
+    | { role: "imposter"; category: string; hint: string; fellowImposterIds: string[] }
     | null;
   controlledRoles: Record<
     string,
     | { role: "civilian"; secret: { answer: string; category: string } }
-    | { role: "imposter"; category: string; hint: string; strength: string; fellowImposterIds: string[] }
+    | { role: "imposter"; category: string; hint: string; fellowImposterIds: string[] }
     | null
   >;
   isHost: boolean;
@@ -94,8 +95,8 @@ export interface RemoteRoomView {
 }
 
 export interface RemoteSettings {
-  imposterCount?: "auto" | number;
-  difficultyMode?: "auto" | "strong" | "balanced" | "indirect";
+  imposterCount?: ImposterSetting;
+  hintPersonality?: HintSetting;
   voiceEnabled?: boolean;
   enabledGroups?: string[];
 }
@@ -137,7 +138,6 @@ export class RemoteRoomClient {
     const hostToken = token();
     const seatToken = token();
     const deviceId = getDeviceId();
-    const memory = loadHintMemory();
     const created = (await this.client.mutation(api.rooms.create, {
       hostToken,
       seatToken,
@@ -145,8 +145,6 @@ export class RemoteRoomClient {
       connection,
       voiceMode,
       deviceId,
-      currentStrength: memory.strength,
-      hintSignals: memory.signals,
     })) as { roomId: string; playerId: string; code: string };
     return { ...created, hostToken, seatToken, deviceId };
   }
@@ -276,14 +274,6 @@ export class RemoteRoomClient {
       roomId: asRoomId(credentials.roomId),
       seatToken: credentials.seatToken,
       guess,
-      onBehalfOf: onBehalfOf ? asPlayerId(onBehalfOf) : undefined,
-    });
-  }
-
-  rematch(credentials: RoomCredentials, onBehalfOf?: string) {
-    return this.client.mutation(api.game.requestRematch, {
-      roomId: asRoomId(credentials.roomId),
-      seatToken: credentials.seatToken,
       onBehalfOf: onBehalfOf ? asPlayerId(onBehalfOf) : undefined,
     });
   }

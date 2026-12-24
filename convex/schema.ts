@@ -6,11 +6,13 @@ export default defineSchema({
     code: v.string(),
     hostToken: v.string(),
     hostPlayerId: v.optional(v.id("players")),
+    /** No longer written. Kept so rooms made before it was removed stay valid. */
     currentStrength: v.optional(v.string()),
     phase: v.string(),
     settings: v.any(),
     usedWordIds: v.array(v.string()),
-    recentCategoryIds: v.array(v.string()),
+    /** No longer written, as above. */
+    recentCategoryIds: v.optional(v.array(v.string())),
     round: v.optional(v.any()),
     updatedAt: v.number(),
   }).index("by_code", ["code"]),
@@ -21,7 +23,8 @@ export default defineSchema({
     connection: v.union(v.literal("remote"), v.literal("hotseat")),
     voiceMode: v.union(v.literal("open"), v.literal("push"), v.literal("listen")),
     connected: v.boolean(),
-    sessionSignals: v.array(v.union(v.literal("caught"), v.literal("won"))),
+    /** No longer written, as above. */
+    sessionSignals: v.optional(v.array(v.union(v.literal("caught"), v.literal("won")))),
     joinedAt: v.number(),
     controllerSeatToken: v.optional(v.string()),
     deviceId: v.optional(v.string()),

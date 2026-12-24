@@ -3,6 +3,8 @@
 import { ArrowLeft } from "lucide-react";
 import { useEffect, type CSSProperties, type ReactNode } from "react";
 import { Person, Unmasked } from "@/components/person";
+import { HINT_OPTIONS, type HintSetting } from "@/lib/content";
+import type { ImposterSetting } from "@/lib/rules";
 
 /**
  * Every game screen. `ground` carries meaning: "table" is safe for everyone to
@@ -85,25 +87,29 @@ export type RoleInfo =
   | { role: "civilian"; category: string; word: string }
   | { role: "imposter"; category: string; word: string; team: string[] };
 
-/** Both roles share one layout and one picture, so the screen looks the same from any distance. */
-export function RoleSecret({ info, look }: { info: RoleInfo; look: number }) {
-  const imposter = info.role === "imposter";
+export interface SecretText { title: string; label: string; word: string; category?: string; help: string }
+
+/** What one player sees on their own. Same layout and picture for everyone, so it gives nothing away from across the table. */
+export function Secret({ look, title, label, word, category, help }: SecretText & { look: number }) {
   return (
     <div className="role">
       <Person look={look} className="role-person"/>
-      <h1 className="role-line">{imposter ? "You’re an imposter" : "You’re a civilian"}</h1>
+      <h1 className="role-line">{title}</h1>
       <div className="role-word">
-        <p>{imposter ? "Your hint" : "The word"}</p>
-        <Big as="p">{info.word}</Big>
-        <p>Category: {info.category}</p>
+        <p>{label}</p>
+        <Big as="p">{word}</Big>
+        {category && <p>Category: {category}</p>}
       </div>
-      <p className="role-help">
-        {imposter
-          ? `The others all have the same word. Your hint is close to it. Bluff, and work out what it is.${info.team.length ? ` On your side: ${info.team.join(", ")}.` : ""}`
-          : "Describe it in one word at a time, without giving it away. Somebody here doesn’t know it."}
-      </p>
+      <p className="role-help">{help}</p>
     </div>
   );
+}
+
+export function roleSecret(info: RoleInfo): SecretText {
+  const { category, word } = info;
+  return info.role === "imposter"
+    ? { title: "You’re an imposter", label: "Your hint", word, category, help: `The others all have the same word. Your hint is close to it. Bluff, and work out what it is.${info.team.length ? ` On your side: ${info.team.join(", ")}.` : ""}` }
+    : { title: "You’re a civilian", label: "The word", word, category, help: "Describe it in one word at a time, without giving it away. Somebody here doesn’t know it." };
 }
 
 export interface Ballot { voter: string; target: string; look: number }
@@ -143,17 +149,16 @@ export function Ballots({ rows }: { rows: readonly Ballot[] }) {
   );
 }
 
-export function Choices<T extends string>({ legend, name, value, options, onChange, hideLegend = false }: {
+export function Choices<T extends string>({ legend, name, value, options, onChange }: {
   legend: string;
   name: string;
   value: T;
   options: readonly { id: T; label: string; line?: string }[];
   onChange: (value: T) => void;
-  hideLegend?: boolean;
 }) {
   return (
     <fieldset className="choices">
-      <legend className={hideLegend ? "visually-hidden" : undefined}>{legend}</legend>
+      <legend>{legend}</legend>
       {options.map((option) => (
         <label key={option.id}>
           <input type="radio" name={name} value={option.id} checked={value === option.id} onChange={() => onChange(option.id)}/>
@@ -164,21 +169,35 @@ export function Choices<T extends string>({ legend, name, value, options, onChan
   );
 }
 
-export function Packs({ groups, enabled, onChange }: {
-  groups: readonly string[]; enabled: readonly string[]; onChange: (next: string[]) => void;
+export function ImposterSelect({ label = "Imposters", value, onChange }: { label?: string; value: ImposterSetting; onChange: (value: ImposterSetting) => void }) {
+  return (
+    <label className="field">{label}
+      <select className="input" value={value} onChange={(event) => onChange(event.target.value === "auto" ? "auto" : Number(event.target.value) as 1 | 2 | 3)}>
+        <option value="auto">Auto</option><option value="1">1</option><option value="2">2</option><option value="3">3</option>
+      </select>
+    </label>
+  );
+}
+
+export function HintSelect({ value, onChange }: { value: HintSetting; onChange: (value: HintSetting) => void }) {
+  return <Choices legend="The imposter’s hint" name="hints" value={value} options={HINT_OPTIONS} onChange={onChange}/>;
+}
+
+export function Packs({ packs, enabled, onChange }: {
+  packs: readonly string[]; enabled: readonly string[]; onChange: (next: string[]) => void;
 }) {
-  const current = enabled.length === 0 ? [...groups] : [...enabled];
+  const current = enabled.length === 0 ? [...packs] : [...enabled];
   return (
     <fieldset className="packs">
       <legend>Word packs</legend>
       <div>
-        {groups.map((group) => {
-          const on = current.includes(group);
+        {packs.map((pack) => {
+          const on = current.includes(pack);
           return (
-            <button type="button" key={group} aria-pressed={on} disabled={on && current.length === 1} onClick={() => {
-              const next = on ? current.filter((item) => item !== group) : [...current, group];
-              onChange(next.length === groups.length ? [] : next);
-            }}>{group}</button>
+            <button type="button" key={pack} aria-pressed={on} disabled={on && current.length === 1} onClick={() => {
+              const next = on ? current.filter((item) => item !== pack) : [...current, pack];
+              onChange(next.length === packs.length ? [] : next);
+            }}>{pack}</button>
           );
         })}
       </div>

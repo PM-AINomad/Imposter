@@ -7,15 +7,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { VoiceRoom, type VoicePreference } from "@/components/voice-room";
 import { RoomChat } from "@/components/room-chat";
 import { Person } from "@/components/person";
-import { Ballots, Big, Choices, Packs, Queue, Result, RoleSecret, Screen, Token, Verdict, type RoleInfo } from "@/components/table";
-import { recordCareer, rememberHintGame } from "@/lib/career";
-import { CONTENT_GROUPS } from "@/lib/content";
+import { Ballots, Big, Choices, HintSelect, ImposterSelect, Packs, Queue, Result, roleSecret, Screen, Secret, Token, Verdict, type RoleInfo } from "@/components/table";
 import {
   RemoteRoomClient,
   type RemoteRoomView,
   type RoomCredentials,
 } from "@/lib/remote-room";
-import { resolveImposterCount, ROUNDS_PER_MATCH } from "@/lib/rules";
+import { imposterCount, ROUNDS_PER_GAME } from "@/lib/rules";
 
 const CREDENTIALS_KEY = "imposter-remote-credentials";
 const REMOTE_PENDING_KEY = "imposter-remote-pending";
@@ -51,7 +49,6 @@ export default function RemoteGame() {
   const router = useRouter();
   const client = useMemo(() => new RemoteRoomClient(), []);
   const started = useRef(false);
-  const careerRecorded = useRef<number>(0);
   const [credentials, setCredentials] = useState<RoomCredentials | null>(null);
   const [view, setView] = useState<RemoteRoomView | null>(null);
   const [initialized, setInitialized] = useState(false);
@@ -168,19 +165,6 @@ export default function RemoteGame() {
     });
   }, [view?.round?.number]);
 
-  useEffect(() => {
-    if (view?.round?.phase === "recap" && view.round.recap && careerRecorded.current !== view.round.number) {
-      careerRecorded.current = view.round.number;
-      const recap = view.round.recap;
-      recordCareer(recap.result);
-      const iWasImposter = recap.roles[view.me._id] === "imposter";
-      rememberHintGame({
-        playedStrength: recap.secret.strength,
-        imposterOutcome: iWasImposter ? (recap.result.winner === "imposters" ? "won" : "caught") : undefined,
-      });
-    }
-  }, [view?.round?.number, view?.round?.phase, view?.round?.recap]);
-
   const act = async (action: () => Promise<unknown>) => {
     if (busy) return;
     setBusy(true);
@@ -271,12 +255,8 @@ export default function RemoteGame() {
     const settings = view.room.settings;
     const enabledGroups = settings.enabledGroups ?? [];
     const missing = 3 - view.players.length;
-    const estimatedImposters = resolveImposterCount(
-      settings.imposterCount === "auto" || settings.imposterCount === undefined
-        ? "auto"
-        : (Math.min(3, Number(settings.imposterCount)) as 1 | 2 | 3),
-      Math.max(3, view.players.length),
-    );
+    const imposterSetting = settings.imposterCount ?? "auto";
+    const estimatedImposters = imposterCount(imposterSetting, Math.max(3, view.players.length));
     const addLocal = () => {
       if (!localName.trim()) return;
       void act(async () => { await client.addHotseat(credentials, localName.trim()); setLocalName(""); });
@@ -316,16 +296,16 @@ export default function RemoteGame() {
         {isHost && (
           <details className="settings">
             <summary>
-              <span><strong>Game settings</strong><small>{estimatedImposters} {estimatedImposters === 1 ? "imposter" : "imposters"}, {enabledGroups.length ? `${enabledGroups.length} of ${CONTENT_GROUPS.length}` : "all"} word packs</small></span>
+              <span><strong>Game settings</strong><small>{estimatedImposters} {estimatedImposters === 1 ? "imposter" : "imposters"}, {enabledGroups.length ? enabledGroups.length : "all"} word packs</small></span>
               <ChevronDown size={22} aria-hidden="true"/>
             </summary>
             <div className="settings-body">
               <div className="pair">
-                <label className="field">Imposters<select className="input" value={String(settings.imposterCount ?? "auto")} onChange={(event) => void act(() => client.settings(credentials, {imposterCount: event.target.value === "auto" ? "auto" : Number(event.target.value)}))}><option value="auto">Auto</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+                <ImposterSelect value={imposterSetting} onChange={(next) => void act(() => client.settings(credentials, { imposterCount: next }))}/>
                 <label className="field">Voice chat<select className="input" value={settings.voiceEnabled === false ? "off" : "on"} onChange={(event) => void act(() => client.settings(credentials, {voiceEnabled: event.target.value === "on"}))}><option value="on">On</option><option value="off">Off</option></select></label>
-                <label className="field">Imposter’s hint<select className="input" value={settings.difficultyMode ?? "auto"} onChange={(event) => void act(() => client.settings(credentials, {difficultyMode: event.target.value as "auto" | "strong" | "balanced" | "indirect"}))}><option value="auto">Auto</option><option value="strong">Close</option><option value="balanced">Medium</option><option value="indirect">Vague</option></select></label>
               </div>
-              <Packs groups={CONTENT_GROUPS} enabled={enabledGroups} onChange={(next) => void act(() => client.settings(credentials, { enabledGroups: next }))}/>
+              <HintSelect value={settings.hintPersonality ?? "classic"} onChange={(next) => void act(() => client.settings(credentials, { hintPersonality: next }))}/>
+              {view.packs && <Packs packs={view.packs} enabled={enabledGroups} onChange={(next) => void act(() => client.settings(credentials, { enabledGroups: next }))}/>}
             </div>
           </details>
         )}
@@ -346,7 +326,7 @@ export default function RemoteGame() {
   const joinVoice = view.room.settings.voiceEnabled !== false && view.me.connection === "remote";
   const voice = joinVoice ? <VoiceRoom key="voice" roomId={view.room._id} seatToken={credentials.seatToken} mode={voiceMode}/> : null;
   const clueRound = round.clueRound || 1;
-  const roundStatus = `Round ${clueRound} of ${ROUNDS_PER_MATCH}`;
+  const roundStatus = `Round ${clueRound} of ${ROUNDS_PER_GAME}`;
   const skip = isHost && <button className="btn btn-small" disabled={busy} onClick={() => void act(() => client.skipDisconnected(credentials))}>Skip missing players</button>;
 
   if (round.phase === "reveal") {
@@ -382,7 +362,7 @@ export default function RemoteGame() {
           setShowRole(false);
         })}><EyeOff size={22} aria-hidden="true"/>Hide it, I’m ready</button>
       </>}>
-        {info ? <RoleSecret info={info} look={lookOf(revealTarget)}/> : <p role="status">Getting your word…</p>}
+        {info ? <Secret look={lookOf(revealTarget)} {...roleSecret(info)}/> : <p role="status">Getting your word…</p>}
       </Screen>
     );
   }
@@ -396,7 +376,7 @@ export default function RemoteGame() {
     const typed = view.room.settings.voiceEnabled === false;
     const clueLabel = typed
       ? "Send my clue"
-      : lastSpeaker && clueRound >= ROUNDS_PER_MATCH
+      : lastSpeaker && clueRound >= ROUNDS_PER_GAME
         ? "Time to vote"
         : lastSpeaker
           ? `Finish round ${clueRound}`
@@ -435,7 +415,7 @@ export default function RemoteGame() {
   }
 
   if (round.phase === "round-break") {
-    const remaining = ROUNDS_PER_MATCH - clueRound;
+    const remaining = ROUNDS_PER_GAME - clueRound;
     return (
       <Screen key="table" step={`break-${clueRound}`} onLeave={leave} status={roundStatus} toast={toast} actions={
         <button className="btn" disabled={busy} onClick={() => void act(() => client.continueClueRound(credentials))}>Start round {clueRound + 1}</button>

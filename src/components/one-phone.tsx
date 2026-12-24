@@ -1,70 +1,82 @@
 "use client";
 
 import { Check, ChevronDown, Eye, EyeOff, Minus, Plus } from "lucide-react";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { Person } from "@/components/person";
-import { Big, Packs, RoleSecret, Screen, Token, type RoleInfo } from "@/components/table";
-import { loadPlayedWords, rememberPlayedWord } from "@/lib/career";
-import { chooseNonRepeatingWord, CONTENT_GROUPS, getHint } from "@/lib/content";
-import { HINT_STRENGTHS, type HintStrength, type SecretWord } from "@/lib/content-types";
-import { resolveImposterCount, ROUNDS_PER_MATCH } from "@/lib/rules";
+import { Big, Choices, HintSelect, ImposterSelect, Packs, Screen, Secret, Token, roleSecret, type SecretText } from "@/components/table";
+import { HINT_OPTIONS, WORD_PACKS } from "@/lib/content";
+import { deal as dealGame, GAMES, type Deal, type Setup } from "@/lib/one-phone";
+import { imposterCount, MAX_PLAYERS, MIN_PLAYERS, ROUNDS_PER_GAME } from "@/lib/rules";
 
 /**
  * Everyone in one room with one phone. The phone deals the secrets and does the
  * reveal; talking, voting and guessing all happen out loud. Nobody types.
  */
-type Step = "count" | "board" | "secret" | "talk" | "judge" | "reveal";
-type ImposterSetting = "auto" | "1" | "2" | "3";
-interface Setup { count: number; imposters: ImposterSetting; strength: HintStrength; groups: string[] }
-interface Deal { word: SecretWord; imposters: number[]; starter: number }
+type Step = "setup" | "board" | "secret" | "talk" | "judge" | "reveal";
 
 const SETUP_KEY = "imposter-one-phone";
-const MIN = 3;
-const MAX = 12;
+const PLAYED_KEY = "imposter-played-words";
 
+function read<T>(key: string, fallback: T): T {
+  try { return (JSON.parse(localStorage.getItem(key) ?? "null") as T) ?? fallback; } catch { return fallback; }
+}
+function write(key: string, value: unknown) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* Private browsing: play on without memory. */ }
+}
+
+/** Last time's choices, checked in case an older version saved them. */
 function loadSetup(): Setup {
-  const fallback: Setup = { count: 4, imposters: "auto", strength: "balanced", groups: [] };
-  try {
-    const saved = JSON.parse(localStorage.getItem(SETUP_KEY) ?? "{}") as Partial<Setup>;
-    return {
-      count: Number.isInteger(saved.count) ? Math.min(MAX, Math.max(MIN, saved.count!)) : fallback.count,
-      imposters: ["1", "2", "3"].includes(saved.imposters ?? "") ? saved.imposters! : "auto",
-      strength: HINT_STRENGTHS.includes(saved.strength!) ? saved.strength! : fallback.strength,
-      groups: Array.isArray(saved.groups) ? saved.groups.filter((group) => CONTENT_GROUPS.includes(group)) : [],
-    };
-  } catch {
-    return fallback;
-  }
+  const saved = read<Partial<Setup>>(SETUP_KEY, {});
+  return {
+    players: Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, Math.trunc(Number(saved.players)) || 4)),
+    game: GAMES.find(({ id }) => id === saved.game)?.id ?? "classic",
+    imposters: ([1, 2, 3] as const).find((count) => count === saved.imposters) ?? "auto",
+    hints: HINT_OPTIONS.find(({ id }) => id === saved.hints)?.id ?? "classic",
+    packs: Array.isArray(saved.packs) ? saved.packs.filter((pack) => WORD_PACKS.includes(pack)) : [],
+  };
 }
 
 const nameOf = (seat: number) => `Player ${seat + 1}`;
-const imposterCount = (setup: Setup) =>
-  resolveImposterCount(setup.imposters === "auto" ? "auto" : (Number(setup.imposters) as 1 | 2 | 3), setup.count);
+const seatsOf = (count: number) => Array.from({ length: count }, (_, seat) => seat);
 
-function dealWord(setup: Setup): Deal {
-  const played = loadPlayedWords();
-  const word = chooseNonRepeatingWord({
-    seed: Math.random(),
-    excludeWords: played,
-    recentCategories: played.slice(-3).map((id) => id.split(":")[0]),
-    groups: setup.groups,
-  });
-  rememberPlayedWord(word.id);
-  const seats = Array.from({ length: setup.count }, (_, seat) => seat);
-  for (let i = seats.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [seats[i], seats[j]] = [seats[j], seats[i]];
+function secretFor(deal: Deal, seat: number): SecretText {
+  const word = deal.secrets[seat];
+  // Undercover says the same to everyone: the odd one out has to work it out.
+  if (deal.game === "undercover") return {
+    title: "Here’s your word", label: "Your word", word,
+    help: "Someone’s word is slightly different, and it might be yours. Keep your clues vague and listen.",
+  };
+  const role = deal.imposters.includes(seat) ? "imposter" : "civilian";
+  if (deal.game === "classic") {
+    const team = deal.imposters.filter((other) => other !== seat).map(nameOf);
+    return roleSecret(role === "imposter" ? { role, category: deal.category, word, team } : { role, category: deal.category, word });
   }
   return {
-    word,
-    imposters: seats.slice(0, imposterCount(setup)).sort((a, b) => a - b),
-    starter: Math.floor(Math.random() * setup.count),
+    ...roleSecret({ role, category: deal.category, word, team: [] }),
+    help: role === "imposter"
+      ? "Your hint is close to the word. Bluff, and listen: you may not be the only one."
+      : "Describe it without giving it away. There might be one imposter, more, or none at all.",
+  };
+}
+
+function ending(deal: Deal, players: number) {
+  const several = deal.imposters.length > 1;
+  const steal = `Did you catch ${several ? "one" : "them"}? Then they get one guess at `;
+  if (deal.game === "undercover") return {
+    title: "had the odd word",
+    line: `${steal}everyone else’s word. If they’re right, they steal the win.`,
+  };
+  if (deal.imposters.length === 0) return { title: "There was no imposter", line: "You all had the same word. Anyone who pointed up wins." };
+  if (deal.imposters.length === players) return { title: "You were all imposters", line: "Nobody had the word. Everyone gets one guess before you look." };
+  return {
+    title: several ? "were the imposters" : "was the imposter",
+    line: `${steal}the word. If they’re right, they steal the win.`,
   };
 }
 
 export function OnePhone({ onHome }: { onHome: () => void }) {
   const [setup, setSetup] = useState(loadSetup);
-  const [step, setStep] = useState<Step>("count");
+  const [step, setStep] = useState<Step>("setup");
   const [deal, setDeal] = useState<Deal | null>(null);
   const [seen, setSeen] = useState<number[]>([]);
   const [seat, setSeat] = useState(0);
@@ -76,57 +88,53 @@ export function OnePhone({ onHome }: { onHome: () => void }) {
   const change = (next: Partial<Setup>) => setSetup((current) => ({ ...current, ...next }));
 
   const start = () => {
-    try { localStorage.setItem(SETUP_KEY, JSON.stringify(setup)); } catch {}
-    setDeal(dealWord(setup));
+    const played = read<string[]>(PLAYED_KEY, []);
+    const next = dealGame(setup, played, deal?.twist);
+    write(SETUP_KEY, setup);
+    write(PLAYED_KEY, [...played.filter((id) => id !== next.id), next.id]);
+    setDeal(next);
     setSeen([]);
     setTalking(false);
     setWordShown(false);
     setStep("board");
   };
 
-  if (step === "count" || !deal) {
-    const imposters = imposterCount(setup);
+  if (step === "setup" || !deal) {
+    const count = imposterCount(setup.imposters, setup.players);
+    const summary = [
+      setup.game !== "wild" && (setup.game === "undercover" ? `${count} odd ${count === 1 ? "word" : "words"}` : `${count} ${count === 1 ? "imposter" : "imposters"}`),
+      setup.packs.length ? `${setup.packs.length} of ${WORD_PACKS.length} word packs` : "all word packs",
+    ].filter(Boolean).join(", ");
     return (
-      <Screen key="count" onLeave={onHome} leaveLabel="Back" actions={
-        <button className="btn" onClick={start}>Deal the words</button>
-      }>
+      <Screen key="setup" onLeave={onHome} leaveLabel="Back" actions={<button className="btn" onClick={start}>Deal the words</button>}>
         <h1 className="title">How many are playing?</h1>
         <div className="stepper">
-          <button type="button" aria-label="One fewer player" disabled={setup.count <= MIN} onClick={() => change({ count: setup.count - 1 })}><Minus size={30} strokeWidth={3} aria-hidden="true"/></button>
-          <output aria-live="polite" aria-label={`${setup.count} players`}>{setup.count}</output>
-          <button type="button" aria-label="One more player" disabled={setup.count >= MAX} onClick={() => change({ count: setup.count + 1 })}><Plus size={30} strokeWidth={3} aria-hidden="true"/></button>
+          <button type="button" aria-label="One fewer player" disabled={setup.players <= MIN_PLAYERS} onClick={() => change({ players: setup.players - 1 })}><Minus size={28} strokeWidth={3} aria-hidden="true"/></button>
+          <output aria-live="polite" aria-label={`${setup.players} players`}>{setup.players}</output>
+          <button type="button" aria-label="One more player" disabled={setup.players >= MAX_PLAYERS} onClick={() => change({ players: setup.players + 1 })}><Plus size={28} strokeWidth={3} aria-hidden="true"/></button>
         </div>
-        <div className="heads" aria-hidden="true">
-          {Array.from({ length: setup.count }, (_, index) => <Person key={index} look={index}/>)}
-        </div>
+        <Choices legend="Which game?" name="game" value={setup.game} options={GAMES} onChange={(game) => change({ game })}/>
         <details className="settings">
           <summary>
-            <span><strong>Game settings</strong><small>{imposters} {imposters === 1 ? "imposter" : "imposters"}, {setup.groups.length ? `${setup.groups.length} of ${CONTENT_GROUPS.length}` : "all"} word packs</small></span>
+            <span><strong>Settings</strong><small>{summary[0].toUpperCase() + summary.slice(1)}</small></span>
             <ChevronDown size={22} aria-hidden="true"/>
           </summary>
           <div className="settings-body">
-            <div className="pair">
-              <label className="field">Imposters
-                <select className="input" value={setup.imposters} onChange={(event) => change({ imposters: event.target.value as ImposterSetting })}><option value="auto">Auto</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
-              </label>
-              <label className="field">Imposter’s hint
-                <select className="input" value={setup.strength} onChange={(event) => change({ strength: event.target.value as HintStrength })}><option value="strong">Close</option><option value="balanced">Medium</option><option value="indirect">Vague</option></select>
-              </label>
-            </div>
-            <Packs groups={CONTENT_GROUPS} enabled={setup.groups} onChange={(groups) => change({ groups })}/>
+            {setup.game !== "wild" && <ImposterSelect label={setup.game === "undercover" ? "People with the odd word" : "Imposters"} value={setup.imposters} onChange={(imposters) => change({ imposters })}/>}
+            {setup.game !== "undercover" && <HintSelect value={setup.hints} onChange={(hints) => change({ hints })}/>}
+            <Packs packs={WORD_PACKS} enabled={setup.packs} onChange={(packs) => change({ packs })}/>
           </div>
         </details>
       </Screen>
     );
   }
 
-  const seats = Array.from({ length: setup.count }, (_, index) => index);
-  const hint = getHint(deal.word, setup.strength);
+  const seats = seatsOf(deal.secrets.length);
 
   if (step === "board") {
-    const left = setup.count - seen.length;
+    const left = seats.length - seen.length;
     return (
-      <Screen key="board" onLeave={onHome} status={left > 0 ? `${seen.length} of ${setup.count} ready` : "Everyone’s ready"} actions={
+      <Screen key="board" onLeave={onHome} status={left > 0 ? `${seen.length} of ${seats.length} ready` : "Everyone’s ready"} actions={
         <button className="btn" disabled={left > 0} onClick={() => { setTalking(true); setStep("talk"); }}>
           {left > 0 ? `${left} still to look` : talking ? "Back to the game" : "Start talking"}
         </button>
@@ -162,15 +170,11 @@ export function OnePhone({ onHome }: { onHome: () => void }) {
         <Big>{nameOf(seat)}</Big>
       </Screen>
     );
-    const imposter = deal.imposters.includes(seat);
-    const info: RoleInfo = imposter
-      ? { role: "imposter", category: deal.word.category, word: hint, team: deal.imposters.filter((other) => other !== seat).map(nameOf) }
-      : { role: "civilian", category: deal.word.category, word: deal.word.word };
     return (
       <Screen key={`secret-${seat}`} ground="private" center status={nameOf(seat)} actions={
         <button className="btn" onClick={() => { setSeen((all) => all.includes(seat) ? all : [...all, seat]); setStep("board"); }}><EyeOff size={22} aria-hidden="true"/>Got it, hide it</button>
       }>
-        <RoleSecret info={info} look={seat}/>
+        <Secret look={seat} {...secretFor(deal, seat)}/>
       </Screen>
     );
   }
@@ -184,41 +188,45 @@ export function OnePhone({ onHome }: { onHome: () => void }) {
         <Person look={deal.starter}/>
         <Big>{nameOf(deal.starter)}</Big>
         <h2 className="subtitle">goes first</h2>
-        <p className="lede">Say one word about the secret, then the next person goes. Do {ROUNDS_PER_MATCH} rounds, then judge.</p>
+        <p className="lede">Say one word about {deal.game === "undercover" ? "your word" : "the secret"}, then the next person goes. Do {ROUNDS_PER_GAME} rounds, then judge.</p>
       </div>
     </Screen>
   );
 
   if (step === "judge") return (
     <Screen key="judge" center onLeave={() => setStep("talk")} leaveLabel="Keep talking" actions={
-      <button className="btn" onClick={() => setStep("reveal")}>Reveal the {deal.imposters.length > 1 ? "imposters" : "imposter"}</button>
+      <button className="btn" onClick={() => setStep("reveal")}>Reveal the truth</button>
     }>
       <div className="heads" aria-hidden="true">{seats.map((index) => <Person key={index} look={index}/>)}</div>
-      <h1 className="title">Who’s faking it?</h1>
-      <p className="lede">Argue it out. Then count to three and everyone points at once.</p>
+      <h1 className="title">{deal.game === "undercover" ? "Who’s the odd one out?" : "Who’s faking it?"}</h1>
+      <p className="lede">Argue it out. Then count to three and everyone points at once.{deal.game === "wild" && " Think there’s no imposter? Point up."}</p>
     </Screen>
   );
 
-  const several = deal.imposters.length > 1;
+  const { title, line } = ending(deal, seats.length);
+  const crowd = deal.imposters.length === 0 || deal.imposters.length === seats.length;
+  const hints = [...new Set(deal.imposters.map((index) => deal.secrets[index]))];
   return (
     <Screen key="reveal" onLeave={onHome} leaveLabel="Home" actions={wordShown
       ? <>
-          <button className="btn btn-quiet" onClick={() => setStep("count")}>Change players</button>
+          <button className="btn btn-quiet" onClick={() => setStep("setup")}>Change game or players</button>
           <button className="btn" onClick={start}>Play again</button>
         </>
-      : <button className="btn" onClick={() => setWordShown(true)}>Show the word</button>
+      : <button className="btn" onClick={() => setWordShown(true)}>Show the {deal.game === "undercover" ? "words" : "word"}</button>
     }>
       <div className="result">
-        <div className="result-cast" style={{ "--cast": deal.imposters.length } as React.CSSProperties}>
-          {deal.imposters.map((index) => <Token key={index} name={nameOf(index)} look={index} unmasked/>)}
-        </div>
-        <h1 className="title">{several ? "were the imposters" : "was the imposter"}</h1>
+        {crowd
+          ? <div className="heads" aria-hidden="true">{seats.map((index) => <Person key={index} look={index} disguised={deal.imposters.length > 0}/>)}</div>
+          : <div className="result-cast" style={{ "--cast": deal.imposters.length } as CSSProperties}>
+              {deal.imposters.map((index) => <Token key={index} name={nameOf(index)} look={index} unmasked/>)}
+            </div>}
+        <h1 className="title">{title}</h1>
         {wordShown
           ? <dl className="facts">
-              <div><dt>The word</dt><dd>{deal.word.word}</dd></div>
-              <div><dt>{several ? "Their hint" : "The hint"}</dt><dd>{hint}</dd></div>
+              <div><dt>{deal.game === "undercover" ? "Everyone else had" : "The word"}</dt><dd>{deal.word}</dd></div>
+              {hints.length > 0 && <div><dt>{deal.game === "undercover" ? "The odd word" : hints.length > 1 ? "The hints" : "The hint"}</dt><dd>{hints.join(", ")}</dd></div>}
             </dl>
-          : <p className="lede">Did you catch {several ? "one" : "them"}? Then they get one guess at the word. If they’re right, they steal the win.</p>}
+          : <p className="lede">{line}</p>}
       </div>
     </Screen>
   );
