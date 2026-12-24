@@ -5,10 +5,11 @@ import { WORD_LIST } from "../data/words";
 export const HINT_STYLES = ["classic", "storyteller", "sensory"] as const;
 export type HintStyle = (typeof HINT_STYLES)[number];
 
-export const HINT_OPTIONS: readonly { id: HintStyle; label: string; line: string }[] = [
-  { id: "classic", label: "Classic", line: "Something that goes with the word" },
-  { id: "storyteller", label: "Storyteller", line: "Where or when you’d come across it" },
-  { id: "sensory", label: "Sensory", line: "How it looks, sounds, feels, smells or tastes" },
+/** `line` explains the choice before a game; `lead` introduces the hint on the card, so it reads as a sentence. */
+export const HINT_OPTIONS: readonly { id: HintStyle; label: string; line: string; lead: string }[] = [
+  { id: "classic", label: "Classic", line: "Something that goes with the word", lead: "It goes with" },
+  { id: "storyteller", label: "Storyteller", line: "Where or when you’d come across it", lead: "Where or when" },
+  { id: "sensory", label: "Sensory", line: "How it looks, sounds, feels, smells or tastes", lead: "What it’s like" },
 ];
 
 interface Entry { readonly id: string; readonly category: string }

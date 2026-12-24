@@ -107,8 +107,8 @@ export function Secret({ look, title, label, word, help }: SecretText & { look: 
 export function roleSecret(info: RoleInfo): SecretText {
   const { word } = info;
   return info.role === "imposter"
-    ? { title: "You’re an imposter", label: info.style ? `Your ${info.style} hint` : "Your hint", word, help: `The others all have the same word. Your hint is close to it. Bluff, and work out what it is.${info.team.length ? ` On your side: ${info.team.join(", ")}.` : ""}` }
-    : { title: "You’re a civilian", label: "The word", word, help: "Describe it in one word at a time, without giving it away. Somebody here doesn’t know it." };
+    ? { title: "You’re an imposter", label: `Your hint. ${HINT_OPTIONS.find(({ id }) => id === (info.style ?? "classic"))?.lead}:`, word, help: `Listen, work out the word, and say things that could fit.${info.team.length ? ` On your side: ${info.team.join(", ")}.` : ""}` }
+    : { title: "You’re a civilian", label: "The word", word, help: "Say one word about it each round. Don’t make it easy: somebody here doesn’t know it." };
 }
 
 export interface Ballot { voter: string; target: string; look: number }

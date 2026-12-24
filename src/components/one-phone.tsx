@@ -44,7 +44,7 @@ function secretFor(deal: Deal, seat: number, style: HintStyle): SecretText {
   // Undercover says the same to everyone: the odd one out has to work it out.
   if (deal.game === "undercover") return {
     title: "Here’s your word", label: "Your word", word,
-    help: "Someone’s word is slightly different, and it might be yours. Keep your clues vague and listen.",
+    help: "Somebody’s word is a bit different. It might be yours, so listen.",
   };
   const role = deal.imposters.includes(seat) ? "imposter" : "civilian";
   if (deal.game === "classic") {
@@ -54,8 +54,8 @@ function secretFor(deal: Deal, seat: number, style: HintStyle): SecretText {
   return {
     ...roleSecret({ role, word, team: [], style }),
     help: role === "imposter"
-      ? "Your hint is close to the word. Bluff, and listen: you may not be the only one."
-      : "Describe it without giving it away. There might be one imposter, more, or none at all.",
+      ? "Listen and say things that could fit. You may not be the only imposter."
+      : "Don’t make it easy. There could be one imposter, more, or none.",
   };
 }
 
@@ -107,7 +107,7 @@ export function OnePhone({ onHome }: { onHome: () => void }) {
     ].filter(Boolean).join(", ");
     return (
       <Screen key="setup" onLeave={onHome} leaveLabel="Back" actions={<button className="btn" onClick={start}>Deal the words</button>}>
-        <h1 className="title">How many are playing?</h1>
+        <h1 className="title">How many players?</h1>
         <div className="stepper">
           <button type="button" aria-label="One fewer player" disabled={setup.players <= MIN_PLAYERS} onClick={() => change({ players: setup.players - 1 })}><Minus size={28} strokeWidth={3} aria-hidden="true"/></button>
           <output aria-live="polite" aria-label={`${setup.players} players`}>{setup.players}</output>

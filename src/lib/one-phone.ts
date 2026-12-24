@@ -3,7 +3,7 @@ import { imposterCount, pickStarter, type ImposterSetting } from "./rules";
 
 /** The games for one phone. Each is a different way of dealing the secrets. */
 export const GAMES = [
-  { id: "classic", label: "Classic", line: "The imposter gets a hint instead of the word" },
+  { id: "classic", label: "Classic", line: "The imposter only gets a hint" },
   { id: "undercover", label: "Undercover", line: "One word is different. Is it yours?" },
   { id: "wild", label: "Wild Card", line: "One imposter, two, none or everyone?" },
 ] as const;

@@ -2,516 +2,515 @@
 //
 //   Word | classic hint | storyteller hint | sensory hint | other spellings a guess may use
 //
-// How to write a good line
-// - The word: known to everyone aged ten and up, in any country, and easy to
-//   describe with many different single words.
-// - Classic: something people link with it. Storyteller: where or when it turns
-//   up. Sensory: how it looks, sounds, feels, tastes or smells.
-// - All three sit at the same distance: a few good guesses, never only one, and
-//   never so far that the imposter is lost. Avoid the trademark: "humps" can
-//   only be Camel, "thirsty" could be several things. Players never see the
-//   category, because category plus hint nearly always names the word.
-// - The bluff test: the first things an imposter would say from the hint should
-//   also be true of the word. So never a rival object: "toothbrush" for
-//   Toothpaste makes them say "bristles", which is false. "Bathroom" makes them
-//   say "sink", which is true.
-// - One word per hint. No part of the word itself.
+// The imposter reads the hint after a short lead-in: "It goes with: brushing",
+// "Where or when: bathroom", "What it's like: minty".
+//
+// These are for real people around a table, some good with words and some not.
+// - The word: known to everyone aged ten and up, in any country, with plenty to
+//   say about it. If you'd struggle to find three clues, leave it out.
+// - Every hint: an everyday word, and a link nobody has to have explained.
+// - Something to say: a person who only has the hint can still give a clue that
+//   sounds normal at the table.
+// - A few possible answers: "It goes with: humps" can only be Camel, while
+//   "sand" keeps them guessing. Category is never shown, for the same reason.
+// - No rival things for Toothpaste, such as "toothbrush". Clues for the rival
+//   are false for the word and get the imposter caught unfairly.
+// - One word per hint, and no part of the word itself.
 export const WORD_LIST = `
 ## Food
-Pizza|topping|party|cheesy
-Burger|grill|takeaway|juicy|hamburger, cheeseburger
-Fries|salty|takeaway|crispy|chips, french fries
-Ice cream|dessert|summer|frozen|gelato
-Chocolate|gift|Easter|smooth
-Popcorn|snack|film|crunchy
-Bread|bakery|lunch|crusty|loaf, toast
-Cheese|dairy|sandwich|smelly
-Egg|shell|breakfast|runny|eggs
-Pancake|flat|weekend|warm|pancakes, crepe
-Soup|spoon|winter|steaming
-Salad|fresh|lunch|leafy
-Pasta|sauce|Italy|chewy|spaghetti
-Rice|grain|dinner|fluffy
-Sushi|roll|restaurant|cold
-Taco|filling|Mexico|spicy|tacos
-Sandwich|filling|lunch|layered
-Cake|dessert|celebration|spongy
-Cookie|snack|afternoon|crumbly|biscuit, cookies
-Doughnut|round|bakery|sugary|donut
+Pizza|sharing|party|cheesy
+Burger|fries|takeaway|juicy|hamburger, cheeseburger
+Fries|ketchup|takeaway|crispy|chips, french fries
+Ice cream|dessert|beach|cold|gelato
+Chocolate|present|Easter|sweet
+Popcorn|film|cinema|crunchy
+Bread|butter|bakery|crusty|loaf, toast
+Cheese|crackers|fridge|smelly
+Egg|bacon|breakfast|fragile|eggs
+Pancake|lemon|breakfast|flat|pancakes, crepe
+Soup|spoon|winter|hot
+Salad|diet|lunch|healthy
+Pasta|sauce|Italy|soft|spaghetti
+Rice|curry|Asia|fluffy
+Sushi|fish|Japan|cold
+Taco|salsa|Mexico|messy|tacos
+Sandwich|cheese|lunchtime|quick
+Cake|candles|birthday|sweet
+Cookie|milk|bakery|crumbly|biscuit, cookies
+Doughnut|sugar|bakery|round|donut
 Honey|toast|breakfast|sticky
-Apple|healthy|lunchbox|crunchy
-Banana|energy|lunchbox|mushy
-Lemon|squeeze|kitchen|sour
-Strawberry|jam|summer|juicy|strawberries
-Watermelon|fruit|picnic|juicy
-Grapes|cheese|picnic|juicy|grape
-Pineapple|topping|tropical|spiky
-Potato|vegetable|roast|earthy|potatoes, spud
-Carrot|healthy|dinner|crunchy|carrots
-Onion|chopping|kitchen|stinging|onions
-Garlic|breath|kitchen|smelly
-Mushroom|cap|forest|earthy|mushrooms
-Chilli|spice|Mexico|burning|chili, chilli pepper, chili pepper, chile
-Coffee|drink|morning|bitter
-Tea|drink|afternoon|steaming
-Milk|drink|breakfast|creamy
-Lemonade|drink|summer|sweet
-Ketchup|bottle|barbecue|tangy|tomato sauce, catsup
-Salt|flavour|dinner|grainy
-Butter|melting|breakfast|creamy
-Noodles|eating|restaurant|slippery|noodle, ramen
+Apple|pie|lunchbox|crunchy
+Banana|smoothie|lunchbox|soft
+Lemon|tea|kitchen|sour
+Orange|juice|breakfast|round|oranges, satsuma, tangerine
+Strawberry|cream|summer|sweet|strawberries
+Watermelon|slice|summer|juicy
+Grapes|wine|picnic|juicy|grape
+Pineapple|juice|island|spiky
+Potato|butter|dinner|plain|potatoes, spud
+Carrot|peeling|garden|crunchy|carrots
+Onion|chopping|kitchen|strong|onions
+Garlic|cooking|kitchen|strong
+Mushroom|pizza|forest|soft|mushrooms
+Chilli|sauce|Mexico|hot|chili, chilli pepper, chili pepper, chile
+Coffee|mug|morning|bitter
+Tea|biscuits|afternoon|hot
+Milk|cereal|breakfast|creamy
+Water|thirsty|river|clear
+Lemonade|ice|summer|sweet
+Ketchup|burger|barbecue|red|tomato sauce, catsup
+Salt|cooking|kitchen|white
+Butter|toast|breakfast|yellow
+Noodles|chopsticks|China|slippery|noodle, ramen
 
 ## Animals
-Dog|loyal|park|excitable|puppy
-Cat|independent|sofa|soft|kitten
-Horse|riding|farm|muscly|pony
-Cow|grass|field|heavy
-Pig|farm|countryside|muddy
-Sheep|wool|hillside|fluffy|lamb
-Chicken|roast|farm|feathery|hen
-Duck|swimming|pond|feathery
-Rabbit|ears|garden|soft|bunny
+Dog|walk|park|friendly|puppy
+Cat|milk|sofa|soft|kitten
+Horse|racing|countryside|strong|pony
+Cow|grass|farm|big
+Pig|mud|farm|pink
+Sheep|fence|hillside|fluffy|lamb
+Goat|beard|mountain|smelly
+Chicken|egg|farm|noisy|hen
+Duck|bread|pond|noisy
+Rabbit|magician|garden|soft|bunny
 Mouse|cheese|attic|tiny|mice
-Lion|wild|safari|roaring
-Tiger|hunter|jungle|stripy
-Elephant|memory|safari|wrinkly
-Giraffe|tall|safari|spotty
-Zebra|herd|safari|stripy
-Monkey|climbing|jungle|noisy|ape
-Gorilla|strength|jungle|hairy
-Bear|hibernate|forest|furry
-Wolf|hunter|forest|hairy
-Fox|clever|night|bushy
-Kangaroo|jumping|outback|furry
-Penguin|bird|ice|waddling
-Panda|rare|zoo|furry
-Koala|sleepy|treetop|cuddly
-Dolphin|clever|ocean|splashing
-Shark|danger|ocean|toothy
-Whale|giant|ocean|enormous
-Octopus|ink|ocean|slimy|squid
-Crab|shell|beach|hard
+Lion|roar|safari|fierce
+Tiger|stripes|jungle|fierce
+Elephant|ears|safari|huge
+Giraffe|zoo|safari|tall
+Zebra|stripes|safari|fast
+Monkey|climbing|jungle|playful|ape
+Gorilla|bananas|jungle|hairy
+Bear|honey|forest|dangerous
+Wolf|moon|forest|scary
+Fox|chicken|night|clever
+Kangaroo|tail|Australia|jumpy
+Penguin|fish|zoo|chubby
+Panda|zoo|forest|cute
+Koala|sleeping|Australia|cute
+Dolphin|tricks|ocean|clever
+Shark|teeth|ocean|dangerous
+Whale|boat|ocean|enormous
+Octopus|ink|underwater|slimy|squid
+Crab|shell|beach|pinchy
 Turtle|shell|beach|slow|tortoise
 Frog|jumping|pond|slimy|toad
-Snake|danger|grass|smooth
-Crocodile|jaws|swamp|scaly|alligator, croc
-Spider|fear|corner|hairy
-Bee|busy|garden|noisy|bumblebee
-Butterfly|flying|garden|fluttering
-Ant|worker|picnic|tiny|ants
-Mosquito|annoying|summer|itchy
+Snake|venom|jungle|scary
+Crocodile|teeth|swamp|dangerous|alligator, croc
+Spider|legs|corner|scary
+Bee|honey|garden|busy|bumblebee
+Butterfly|flowers|garden|pretty
+Ant|sugar|underground|tiny|ants
+Mosquito|bite|holiday|annoying
 Owl|feathers|night|quiet
-Parrot|feathers|jungle|colourful
-Flamingo|bird|lake|pink
-Eagle|prey|mountain|soaring
-Bat|flying|cave|flapping
-Snail|trail|garden|slimy
-Camel|riding|desert|dusty
-Dinosaur|extinct|museum|scaly
-Squirrel|climbing|park|bushy
-Goldfish|pet|bowl|shiny
-Hedgehog|hiding|garden|prickly
+Parrot|pirate|jungle|colourful
+Flamingo|feathers|lake|pink
+Eagle|nest|cliff|powerful
+Bat|vampire|cave|creepy
+Snail|shell|garden|slow
+Camel|sand|desert|tall
+Dinosaur|bones|museum|enormous
+Squirrel|climbing|park|quick
+Goldfish|tank|bedroom|small
+Deer|hunting|forest|gentle|stag, reindeer
 
 ## Home
-Toothpaste|squeeze|bathroom|minty
-Toothbrush|routine|bathroom|bristly
-Toilet|private|bathroom|smelly|loo, lavatory
-Shower|shampoo|bathroom|steamy
-Bath|relaxing|evening|warm|bathtub, tub
-Mirror|checking|bathroom|shiny
-Towel|folding|beach|fluffy
-Soap|hygiene|sink|slippery
-Pillow|head|bedroom|squishy|cushion
-Blanket|cover|bedtime|cosy|duvet
-Bed|sleep|night|comfy
-Sofa|sitting|evening|comfy|couch, settee
-Chair|furniture|classroom|hard
-Table|furniture|dinner|flat|desk
-Carpet|floor|lounge|soft|rug
-Lamp|switch|bedside|glowing
-Light bulb|electricity|ceiling|glowing|bulb
-Candle|romance|dinner|flickering
-Curtains|privacy|morning|heavy|curtain, drapes
-Door|handle|entrance|creaky
-Key|metal|pocket|jangling|keys
-Stairs|climbing|hallway|creaky|staircase, steps
+Toothpaste|brushing|bathroom|minty
+Toothbrush|dentist|bathroom|small
+Toilet|paper|bathroom|smelly|loo, lavatory
+Shower|soap|bathroom|wet
+Bath|bubbles|evening|relaxing|bathtub, tub
+Mirror|makeup|bathroom|shiny
+Towel|drying|beach|soft
+Soap|hands|sink|slippery
+Pillow|feathers|bedroom|soft|cushion
+Blanket|sofa|winter|warm|duvet
+Bed|sheets|night|comfy
+Sofa|television|lounge|comfy|couch, settee
+Chair|sitting|classroom|hard
+Table|chairs|dinnertime|flat|desk
+Carpet|vacuuming|lounge|soft|rug
+Lamp|reading|bedside|bright
+Light bulb|electricity|ceiling|bright|bulb
+Candle|birthday|church|warm
+Curtains|window|morning|heavy|curtain, drapes
+Door|handle|entrance|wooden
+Key|door|pocket|small|keys
+Stairs|climbing|hallway|steep|staircase, steps
 Ladder|climbing|roof|wobbly
-Fridge|snack|kitchen|cold|refrigerator, freezer
+Fridge|leftovers|kitchen|cold|refrigerator, freezer
 Oven|baking|kitchen|hot|stove, cooker
-Microwave|leftovers|kitchen|beeping
-Kettle|boiling|kitchen|steaming
-Toaster|slices|breakfast|crumby
-Knife|blade|kitchen|sharp
-Spoon|eating|dinner|metallic
-Plate|meal|dinner|round|dish
-Mug|handle|office|warm|cup
-Vacuum cleaner|chore|cupboard|noisy|vacuum, hoover
-Washing machine|chore|weekend|spinning|washer
-Broom|sweeping|kitchen|bristly
-Umbrella|rain|storm|dripping
-Clock|time|wall|ticking
-Scissors|craft|classroom|sharp
-Hammer|building|garage|heavy
-Glue|mending|classroom|sticky
-Pencil|sketch|classroom|thin
-Book|reading|bedtime|papery
-Vase|bouquet|windowsill|fragile
-Calendar|planning|office|flat
+Microwave|leftovers|kitchen|quick
+Kettle|tea|kitchen|noisy
+Toaster|bread|breakfast|hot
+Knife|fork|kitchen|sharp
+Spoon|cereal|drawer|shiny
+Plate|food|dinner|round|dish
+Mug|coffee|office|warm|cup
+Vacuum cleaner|dust|cupboard|loud|vacuum, hoover
+Washing machine|socks|laundry|noisy|washer
+Broom|dust|cupboard|long
+Umbrella|rain|street|wet
+Clock|numbers|wall|round
+Scissors|paper|classroom|sharp
+Hammer|tools|shed|heavy
+Glue|paper|classroom|sticky
+Pencil|drawing|classroom|pointy
+Book|reading|library|thick
+Vase|flowers|windowsill|fragile
+Calendar|dates|January|useful
 
 ## Clothes
-Shoes|walking|hallway|leathery|shoe, trainers, sneakers
-Socks|clothing|drawer|stretchy|sock
-Boots|hiking|winter|muddy|boot, wellies
-Sandals|walking|summer|airy|sandal, flip flops
-High heels|tall|wedding|clicking|heels
-Hat|shade|summer|floppy|cap
-Scarf|neck|winter|knitted
-Gloves|cold|winter|snug|glove, mittens
-Jacket|clothing|autumn|warm|coat
-Jeans|casual|weekend|tough
-Dress|clothing|party|flowing
-T-shirt|slogan|summer|cottony|tee
-Shirt|collar|office|crisp
-Tie|formal|office|silky|necktie
-Suit|clothing|wedding|smart|tuxedo
-Pyjamas|sleeping|bedtime|comfy|pajamas, pjs
-Swimsuit|water|pool|wet|bikini, swimming costume, bathing suit
-Belt|clothing|waist|leathery
-Watch|time|jeweller|ticking|wristwatch
-Ring|circle|wedding|sparkly
-Necklace|chain|anniversary|sparkly
-Earrings|pair|jeweller|dangling|earring
-Sunglasses|eyes|beach|dark
-Glasses|frame|reading|clear|spectacles
-Handbag|strap|shopping|leathery|purse, bag
-Backpack|carrying|school|heavy|rucksack
-Wallet|cards|pocket|leathery
-Crown|royal|palace|jewelled|tiara
+Shoes|laces|hallway|smelly|shoe, trainers, sneakers
+Socks|holes|drawer|warm|sock
+Boots|mud|winter|heavy|boot, wellies
+Sandals|feet|summer|strappy|sandal, flip flops
+High heels|dress|party|painful|heels
+Hat|sun|summer|floppy|cap
+Scarf|knitting|winter|warm
+Gloves|fingers|winter|warm|glove, mittens
+Jacket|zip|autumn|warm|coat
+Jeans|belt|weekend|blue
+Dress|dancing|party|pretty
+T-shirt|shorts|summer|casual|tee
+Shirt|buttons|office|smart
+Tie|knot|office|smart|necktie
+Suit|tie|wedding|smart|tuxedo
+Pyjamas|slippers|bedtime|comfy|pajamas, pjs
+Swimsuit|towel|beach|wet|bikini, swimming costume, bathing suit
+Belt|trousers|wardrobe|tight
+Watch|time|arm|expensive|wristwatch
+Ring|love|wedding|shiny
+Necklace|gold|anniversary|shiny
+Earrings|gift|jeweller|sparkly|earring
+Sunglasses|holiday|beach|cool
+Glasses|reading|classroom|breakable|spectacles
+Handbag|makeup|shopping|expensive|purse, bag
+Backpack|books|school|heavy|rucksack
+Wallet|money|pocket|leathery
+Crown|king|palace|heavy|tiara
 Helmet|safety|motorbike|hard
-Uniform|rules|school|smart
-Wig|disguise|theatre|itchy
-Lipstick|colour|handbag|smooth
-Perfume|gift|airport|scented|cologne, aftershave
-Nail polish|colour|salon|glossy|nail varnish
+Uniform|rules|school|neat
+Wig|costume|theatre|fake
+Lipstick|kiss|handbag|red
+Perfume|bottle|date|flowery|cologne, aftershave
+Nail polish|fingers|salon|shiny|nail varnish
 
 ## Places
-Beach|relaxing|holiday|sandy|seaside
-Airport|waiting|holiday|busy
-Hospital|illness|emergency|serious
-School|teacher|morning|noisy
-Library|borrowing|studying|quiet
-Museum|learning|weekend|quiet
-Cinema|trailer|evening|dark|movie theater, movie theatre, movies
-Restaurant|menu|anniversary|delicious
+Beach|towel|holiday|sandy|seaside
+Airport|suitcase|holiday|crowded
+Hospital|nurse|emergency|clean
+School|homework|weekday|noisy
+Library|books|studying|quiet
+Museum|history|weekend|quiet
+Cinema|tickets|evening|dark|movie theater, movie theatre, movies
+Restaurant|menu|evening|tasty
 Supermarket|food|weekend|busy|grocery store
-Bank|queue|town|serious
-Church|candles|Sunday|echoing
-Castle|king|battle|stony
-Farm|animals|countryside|muddy
-Zoo|animals|weekend|noisy
-Park|walk|weekend|green
-Playground|slide|afternoon|noisy
-Swimming pool|lifeguard|holiday|splashing|pool
-Gym|effort|January|sweaty
-Stadium|match|weekend|noisy
-Hotel|key|holiday|comfy
-Prison|locked|crime|grim|jail
-Police station|cell|arrest|serious
-Post office|parcel|town|busy
+Bank|money|town|serious
+Church|wedding|Sunday|peaceful
+Castle|king|hilltop|ancient
+Farm|tractor|countryside|smelly
+Zoo|cages|weekend|smelly
+Park|bench|weekend|green
+Playground|children|school|noisy
+Swimming pool|splashing|holiday|wet|pool
+Gym|muscles|evening|sweaty
+Stadium|football|weekend|loud
+Hotel|luggage|holiday|comfy
+Prison|bars|crime|scary|jail
+Post office|queue|town|slow
 Bakery|bread|morning|delicious
-Pharmacy|medicine|flu|clinical|chemist, drugstore
-Desert|thirsty|adventure|scorching
-Island|palm|shipwreck|sandy
-Mountain|climbing|adventure|steep
-Jungle|vines|explorer|humid|rainforest
-Cave|hiding|explorer|dark
-Theme park|rides|holiday|thrilling|amusement park
-Theatre|stage|evening|clapping|theater
-Office|desk|weekday|boring
-Kitchen|cooking|dinnertime|sizzling
-Basement|stairs|storage|dark|cellar
-Attic|boxes|storage|dusty|loft
-Garage|car|repair|oily
-Lift|buttons|skyscraper|cramped|elevator
-Bridge|crossing|river|high
-Lighthouse|ship|storm|flashing
-Graveyard|flowers|funeral|spooky|cemetery
-Bus stop|waiting|morning|rainy
-Casino|luck|holiday|flashing
-Nightclub|music|midnight|loud|club, disco
-Factory|workers|shift|noisy
-University|degree|graduation|studious|college
+Pharmacy|medicine|illness|clean|chemist, drugstore
+Desert|camel|Egypt|hot
+Island|boat|ocean|sunny
+Mountain|climbing|winter|high
+Jungle|monkeys|Brazil|humid|rainforest
+Cave|bats|underground|dark
+Theme park|queue|holiday|exciting|amusement park
+Theatre|stage|evening|fancy|theater
+Office|computer|weekday|boring
+Kitchen|cooking|house|messy
+Basement|stairs|underground|dark|cellar
+Attic|boxes|upstairs|dusty|loft
+Garage|car|driveway|messy
+Elevator|buttons|hotel|cramped|lift
+Bridge|river|city|long
+Lighthouse|ships|coast|tall
+Graveyard|flowers|night|spooky|cemetery
+Bus stop|waiting|morning|boring
+Casino|cards|evening|risky
+Nightclub|dancing|midnight|loud|club, disco
+Factory|machines|town|noisy
+University|exams|city|expensive|college
 
 ## Jobs
-Doctor|patient|appointment|reassuring
-Nurse|patient|hospital|caring
-Dentist|fear|appointment|noisy
+Doctor|medicine|appointment|clever
+Nurse|uniform|hospital|kind
+Dentist|checkup|appointment|scary
 Teacher|homework|classroom|strict
-Firefighter|brave|emergency|smoky|fireman
-Police officer|uniform|emergency|stern|policeman, police, cop
-Chef|knife|restaurant|busy|cook
-Waiter|carrying|restaurant|polite|waitress, server
-Baker|dough|morning|floury
-Farmer|early|countryside|muddy
-Pilot|captain|airport|calm
-Astronaut|training|mission|floating
-Scientist|discovery|laboratory|clever
-Artist|canvas|gallery|colourful|painter
-Singer|microphone|concert|tuneful
-Actor|famous|theatre|dramatic|actress
-Photographer|camera|wedding|flashing
-Journalist|interview|newspaper|nosy|reporter
-Lawyer|argument|courtroom|smart|solicitor, attorney
-Judge|decision|television|stern
-Builder|bricks|outdoors|dusty|construction worker
-Plumber|emergency|bathroom|dripping
-Electrician|repair|house|sparking
+Firefighter|ladder|emergency|brave|fireman
+Police officer|uniform|street|serious|policeman, police, cop
+Chef|recipe|restaurant|busy|cook
+Waiter|menu|restaurant|polite|waitress, server
+Baker|flour|dawn|busy
+Farmer|tractor|countryside|muddy
+Pilot|uniform|airport|calm
+Astronaut|rocket|space|brave
+Scientist|experiment|laboratory|clever
+Artist|canvas|gallery|creative|painter
+Singer|microphone|stage|loud
+Actor|script|stage|famous|actress
+Photographer|camera|wedding|artistic
+Journalist|questions|newspaper|curious|reporter
+Lawyer|arguing|court|expensive|solicitor, attorney
+Judge|decision|court|serious
+Builder|bricks|outdoors|strong|construction worker
+Plumber|water|bathroom|useful
+Electrician|switch|house|careful
 Mechanic|engine|garage|oily
-Hairdresser|mirror|salon|chatty|barber, hairstylist
-Gardener|spade|spring|muddy
-Lifeguard|whistle|beach|alert
-Detective|mystery|night|observant
-Spy|secret|mission|sneaky
-Soldier|uniform|battle|disciplined
-Postman|letters|doorstep|cheerful|mail carrier, mailman, postwoman
-Babysitter|children|evening|playful|nanny
-Model|photo|magazine|glamorous
-Cleaner|mop|office|spotless|janitor
-King|rich|castle|majestic
-President|speech|election|powerful
-Vet|animals|appointment|gentle|veterinarian
+Hairdresser|scissors|salon|friendly|barber, hairstylist
+Gardener|spade|outdoors|muddy
+Lifeguard|swimming|beach|alert
+Detective|mystery|crime|clever
+Spy|secrets|film|sneaky
+Soldier|gun|war|brave
+Postman|dog|doorstep|early|mail carrier, mailman, postwoman
+Babysitter|children|evening|patient|nanny
+Model|clothes|magazine|beautiful
+Cleaner|mop|office|tidy|janitor
+King|queen|palace|rich
+President|speech|America|powerful
+Vet|injection|appointment|gentle|veterinarian
 
 ## Sport and games
-Football|team|stadium|muddy|soccer
-Basketball|team|court|bouncy
-Tennis|net|summer|grunting
-Golf|swing|countryside|quiet
-Swimming|exercise|holiday|wet
-Boxing|punch|ring|bruising
-Skiing|speed|holiday|cold
-Surfing|wave|beach|salty
-Skateboard|tricks|park|rolling|skateboarding
-Running|race|marathon|sweaty|jogging
-Yoga|stretching|studio|calm
-Gymnastics|somersault|Olympics|bendy
-Karate|kick|Japan|sudden|martial arts, judo
-Fishing|waiting|lake|peaceful
-Climbing|rope|mountain|chalky|rock climbing
-Volleyball|net|beach|jumping
-Rugby|team|stadium|muddy
-Ice skating|spin|winter|slippery|skating
-Dancing|music|wedding|sweaty
-Bowling|shoes|birthday|noisy
-Darts|target|pub|pointy
-Chess|thinking|tournament|silent
-Poker|cards|casino|tense
-Jigsaw|patience|table|cardboard|puzzle, jigsaw puzzle
-Hide and seek|counting|childhood|giggling
-Dice|luck|casino|rattling|die
-Video game|level|bedroom|addictive|computer game
-Trampoline|somersault|garden|bouncy
-Swing|pushing|playground|whooshing|swings
-Kite|string|beach|fluttering
-Medal|winning|Olympics|shiny
-Trophy|winning|cabinet|shiny
-Referee|decision|match|strict|umpire
-Archery|aim|medieval|silent
-Camping|tent|countryside|crackling
-Frisbee|catch|park|spinning
+Football|goal|stadium|muddy|soccer
+Basketball|jumping|America|tall
+Tennis|net|summer|tiring
+Golf|ball|countryside|slow
+Swimming|floating|lake|tiring
+Boxing|gloves|arena|painful
+Skiing|snow|mountain|fast
+Surfing|board|beach|wet
+Skateboard|tricks|park|risky|skateboarding
+Running|trainers|morning|tiring|jogging
+Yoga|mat|studio|relaxing
+Gymnastics|balance|Olympics|bendy
+Karate|kicking|Japan|painful|martial arts, judo
+Fishing|boat|lake|boring
+Climbing|rope|mountain|scary|rock climbing
+Volleyball|net|beach|jumpy
+Rugby|tackle|stadium|rough
+Ice skating|falling|winter|slippery|skating
+Dancing|music|wedding|fun
+Bowling|ball|weekend|noisy
+Darts|board|pub|sharp
+Chess|board|tournament|slow
+Poker|money|casino|sneaky
+Puzzle|pieces|evening|tricky|jigsaw, jigsaw puzzle
+Hide and seek|counting|childhood|sneaky
+Dice|numbers|casino|lucky|die
+Video game|controller|bedroom|addictive|computer game
+Trampoline|jumping|garden|bouncy
+Swing|pushing|playground|fun|swings
+Kite|string|beach|windy
+Medal|winner|Olympics|shiny
+Trophy|winner|shelf|shiny
+Referee|whistle|pitch|unpopular|umpire
+Camping|marshmallows|summer|uncomfortable
+Frisbee|throwing|park|round
 
 ## Travel
-Car|driver|motorway|rumbling
-Bus|driver|commute|crowded
-Train|ticket|commute|fast
-Plane|wings|holiday|roaring|airplane, aeroplane, jet
-Helicopter|pilot|rescue|whirring
-Boat|sailing|harbour|rocking|ship
-Submarine|diving|navy|cramped
-Bicycle|exercise|countryside|wobbly|bike
-Motorbike|engine|highway|roaring|motorcycle
-Taxi|paying|city|chatty|cab
-Ambulance|patient|emergency|wailing
-Fire engine|rescue|emergency|loud|fire truck
-Tractor|slow|farm|rumbling
-Truck|cargo|motorway|heavy|lorry
-Rocket|countdown|space|loud
-Hot air balloon|basket|sunrise|floating
-Scooter|handlebars|pavement|whizzing
-Canoe|balance|river|wobbly|kayak
-Suitcase|packing|holiday|heavy|luggage
-Passport|photo|airport|important
-Map|lost|adventure|folded
-Tent|sleeping|festival|flapping
-Traffic light|waiting|city|colourful|traffic lights, stoplight
-Seatbelt|safety|journey|tight
-Wheel|car|garage|spinning
-Anchor|sailor|harbour|rusty
-Compass|direction|hiking|wobbling
-Postcard|stamp|holiday|glossy
-Tourist|camera|holiday|sunburnt
-Ticket|paying|concert|papery
-Parachute|brave|sky|billowing
-Cruise ship|passengers|holiday|luxurious|cruise
-Tunnel|train|underground|echoing
+Car|driving|motorway|fast
+Bus|ticket|town|crowded
+Train|ticket|station|long
+Plane|wings|holiday|noisy|airplane, aeroplane, jet
+Helicopter|pilot|sky|loud
+Boat|captain|harbour|wobbly|ship
+Submarine|captain|underwater|cramped
+Bicycle|helmet|countryside|wobbly|bike
+Motorbike|helmet|road|loud|motorcycle
+Taxi|driver|airport|expensive|cab
+Ambulance|siren|accident|fast
+Fire engine|siren|emergency|red|fire truck
+Tractor|farmer|field|slow
+Truck|driver|motorway|huge|lorry
+Rocket|astronaut|space|powerful
+Hot air balloon|floating|sky|peaceful
+Scooter|children|street|quick
+Canoe|paddle|river|wobbly|kayak
+Suitcase|clothes|airport|heavy|luggage
+Passport|photo|airport|small
+Map|treasure|explorer|folded
+Tent|sleeping|festival|cold
+Traffic light|waiting|street|colourful|traffic lights, stoplight
+Seatbelt|safety|car|tight
+Wheel|spinning|garage|round
+Compass|sailor|hiking|useful
+Postcard|stamp|holiday|flat
+Tourist|camera|holiday|lost
+Ticket|queue|concert|paper
+Parachute|jumping|sky|scary
+Cruise ship|cabin|holiday|luxurious|cruise
+Tunnel|train|underground|dark
 
 ## Nature
-Sun|heat|summer|blazing
-Moon|astronaut|night|glowing
-Star|wish|night|bright|stars
-Rain|weather|autumn|wet
-Snow|weather|winter|frozen
-Snowman|carrot|winter|cold
-Thunder|storm|night|rumbling
-Lightning|danger|storm|bright
-Rainbow|weather|sunshine|colourful
-Wind|sail|autumn|whistling
-Fog|weather|morning|thick|mist
-Cloud|weather|sky|fluffy
+Sun|sunglasses|summer|hot
+Moon|stars|night|bright
+Star|wish|night|sparkly|stars
+Rain|clouds|autumn|wet
+Snow|gloves|winter|cold
+Snowman|hat|winter|cold
+Thunder|rain|storm|loud
+Lightning|electricity|storm|bright
+Rainbow|weather|sky|colourful
+Wind|kite|autumn|strong
+Fog|headlights|morning|spooky|mist
+Cloud|rain|sky|fluffy
 Volcano|danger|island|hot
-Earthquake|damage|disaster|scary
-Tornado|damage|disaster|spinning|twister
-River|bank|valley|flowing|stream
-Lake|fishing|countryside|still
-Ocean|swimming|voyage|salty|sea
-Waterfall|cliff|jungle|crashing
-Forest|trees|adventure|green|woods
+Earthquake|damage|city|scary
+Tornado|damage|countryside|scary|twister
+River|bridge|valley|long|stream
+Lake|swans|countryside|calm
+Ocean|waves|holiday|deep|sea
+Waterfall|cliff|jungle|loud
+Forest|walking|countryside|green|woods
 Tree|climbing|park|tall
-Leaf|falling|autumn|rustling|leaves
-Flower|petals|spring|scented|flowers
-Rose|gift|Valentine|scented
-Sunflower|tall|summer|yellow
-Cactus|spikes|desert|prickly
-Grass|green|garden|ticklish|lawn
-Mud|boots|farm|squelchy
-Sand|digging|beach|gritty
-Ice|melting|winter|slippery
-Fire|flames|camping|crackling
-Seashell|collecting|beach|smooth|shell
-Diamond|ring|robbery|sparkling
-Gold|treasure|jeweller|gleaming
-Shadow|following|evening|dark
-Sunset|photo|evening|orange
-Feather|wing|nest|ticklish
-Nest|eggs|treetop|twiggy
+Leaf|tree|autumn|green|leaves
+Flower|vase|spring|pretty|flowers
+Rose|romance|Valentine|red
+Sunflower|seeds|summer|tall
+Cactus|pot|desert|spiky
+Grass|cows|garden|green|lawn
+Mud|boots|farm|messy
+Sand|bucket|beach|soft
+Ice|drinks|winter|slippery
+Fire|smoke|camping|hot
+Seashell|collecting|beach|pretty|shell
+Diamond|ring|jeweller|expensive
+Gold|ring|treasure|expensive
+Shadow|following|afternoon|dark
+Sunset|romance|beach|beautiful
+Feather|bird|pillow|soft
+Nest|eggs|treetop|cosy
 
 ## Life
-Birthday|candles|yearly|excited
-Wedding|promise|summer|emotional|marriage
-Christmas|family|December|twinkling|xmas
-Halloween|disguise|autumn|spooky
-New Year|countdown|party|noisy|new year's eve
-Fireworks|display|night|loud
-Balloon|floating|birthday|squeaky
-Present|surprise|birthday|wrapped
-Party|guests|weekend|loud
-Concert|band|festival|loud
-Karaoke|singing|party|embarrassing
-Clown|makeup|party|colourful
-Circus|show|tent|loud
-Puppet|strings|theatre|floppy
-Teddy bear|comfort|childhood|soft|teddy
-Doll|toy|childhood|smooth
-Rollercoaster|brave|holiday|thrilling
-Joke|laughing|school|funny
-Kiss|romance|mistletoe|soft
-Hug|arms|reunion|warm|cuddle
-Selfie|pose|holiday|smiling
-Secret|promise|friendship|whispered
-Dream|imagination|night|blurry
-Holiday|planning|summer|relaxing|vacation
-First date|nerves|restaurant|awkward
-Exam|nerves|school|silent|test
+Birthday|cake|yearly|happy
+Wedding|cake|church|romantic|marriage
+Christmas|presents|December|magical|xmas
+Halloween|sweets|night|spooky
+New Year|party|midnight|hopeful|new year's eve
+Fireworks|bang|night|colourful
+Balloon|string|birthday|squeaky
+Present|ribbon|birthday|exciting
+Party|music|weekend|loud
+Concert|band|summer|loud
+Karaoke|microphone|bar|embarrassing
+Clown|makeup|birthday|creepy
+Circus|animals|tent|exciting
+Puppet|show|theatre|creepy
+Teddy bear|cuddle|childhood|soft|teddy
+Doll|dressing|childhood|creepy
+Rollercoaster|screaming|holiday|scary
+Joke|laughter|party|silly
+Kiss|love|wedding|romantic
+Hug|friends|airport|warm|cuddle
+Selfie|phone|holiday|awkward
+Secret|friends|diary|private
+Dream|sleeping|night|strange
+Holiday|suitcase|summer|relaxing|vacation
+First date|flowers|restaurant|awkward
+Baby|crying|home|tiny
+Music|headphones|radio|loud|song
+Money|shopping|bank|useful|cash
+Exam|studying|classroom|stressful|test
 Homework|teacher|evening|boring
-Haircut|scissors|salon|snipping
-Tattoo|ink|studio|painful
-Sleepover|friends|midnight|giggling
-Barbecue|smoke|garden|sizzling|bbq
-Picnic|sharing|park|sunny
+Haircut|scissors|salon|short
+Tattoo|needle|arm|painful
+Sleepover|pillows|weekend|fun
+Barbecue|sausages|summer|smoky|bbq
+Picnic|blanket|park|sunny
 
 ## Stories
-Dragon|knight|cave|fiery
-Unicorn|magical|childhood|sparkly
-Vampire|blood|castle|pale
-Zombie|dead|graveyard|groaning
-Ghost|invisible|night|chilly
-Witch|magic|forest|cackling
-Wizard|magic|tower|wise
-Magician|rabbit|theatre|mysterious
-Mermaid|swimming|ocean|scaly
-Pirate|parrot|island|rough
-Knight|brave|castle|shiny
-Princess|royal|castle|elegant
-Superhero|disguise|city|strong
-Villain|plot|lair|cackling|bad guy
-Alien|spaceship|space|weird|extraterrestrial
-Monster|fear|bedtime|growling
-Giant|huge|castle|loud
-Fairy|wand|woodland|sparkly
-Genie|magic|lamp|smoky
-Robot|programmed|future|metallic
-Time machine|history|future|whirring
-Treasure|hidden|island|glittering
-Angel|wings|Christmas|gentle
-Mummy|ancient|Egypt|dusty
-Skeleton|spooky|museum|bony
-Ninja|sword|Japan|silent
-Cowboy|horse|desert|dusty
-Santa|beard|December|jolly|santa claus, father christmas
-Werewolf|curse|moonlight|hairy
-Crystal ball|fortune|carnival|cloudy
+Dragon|knight|cave|scary
+Unicorn|rainbow|fairytale|magical
+Vampire|bat|night|pale
+Zombie|biting|graveyard|slow
+Ghost|Halloween|mansion|scary
+Witch|magic|Halloween|ugly
+Wizard|magic|castle|wise
+Magician|cards|stage|clever
+Mermaid|swimming|ocean|beautiful
+Pirate|treasure|ship|rough
+Knight|sword|castle|brave
+Princess|crown|castle|beautiful
+Superhero|flying|city|strong
+Alien|planet|space|green|extraterrestrial
+Monster|nightmare|bedtime|scary
+Giant|footsteps|castle|loud
+Fairy|wings|garden|tiny
+Genie|magic|palace|powerful
+Robot|batteries|future|metallic
+Time machine|history|future|impossible
+Treasure|pirate|island|valuable
+Angel|wings|heaven|kind
+Pyramid|tomb|Egypt|ancient|pyramids
+Skeleton|bones|museum|thin
+Ninja|sword|Japan|quiet
+Cowboy|horse|desert|tough
+Santa|presents|December|generous|santa claus, father christmas
+Werewolf|moon|midnight|hairy
 Fairy tale|princess|bedtime|magical
 
 ## Gadgets
-Phone|message|pocket|smooth|mobile, smartphone, cell phone, mobile phone
-Laptop|screen|office|foldable|computer
-Keyboard|letters|office|clicking
-Television|programme|evening|bright|tv, telly
-Camera|memory|holiday|clicking
-Headphones|music|commute|snug|earphones, earbuds
-Radio|station|car|crackling
-Microphone|voice|stage|booming|mic
-Speaker|volume|party|booming|speakers
-Printer|paper|office|noisy
-Calculator|sums|classroom|beeping
-Telescope|planets|night|distant
-Microscope|cells|laboratory|magnified
-Drone|camera|sky|buzzing
-Password|private|office|hidden
-Email|reply|office|instant
-Internet|connection|everywhere|fast
-Emoji|message|chat|yellow
-Battery|power|torch|heavy|batteries
-Alarm clock|waking|morning|loud|alarm
-Fan|cooling|summer|breezy
-Torch|emergency|camping|bright|flashlight
-Remote control|buttons|sofa|clicking|remote
-Thermometer|fever|kitchen|thin
-Magnet|sticking|fridge|strong
-Satellite|signal|space|distant
-Hair dryer|styling|salon|hot
+Phone|charger|pocket|addictive|mobile, smartphone, cell phone, mobile phone
+Laptop|typing|office|expensive|computer
+Keyboard|typing|office|flat
+Television|sofa|evening|flat|tv, telly
+Camera|smile|holiday|expensive
+Headphones|music|bus|loud|earphones, earbuds
+Radio|music|car|old
+Microphone|singing|stage|loud|mic
+Speaker|music|party|loud|speakers
+Printer|paper|office|annoying
+Calculator|maths|classroom|useful
+Telescope|moon|night|long
+Drone|camera|sky|noisy
+Password|computer|login|secret
+Email|computer|office|quick
+Internet|videos|everywhere|fast
+Emoji|feelings|texting|funny
+Battery|charging|torch|small|batteries
+Alarm clock|ringing|morning|annoying|alarm
+Fan|air|summer|windy
+Flashlight|camping|night|bright|torch
+Remote control|television|sofa|lost|remote
+Thermometer|doctor|illness|breakable
+Magnet|metal|fridge|strong
+Hair dryer|styling|bathroom|loud
 
 ## Body
-Heart|love|exercise|warm
-Brain|thinking|exam|squishy
-Teeth|biting|dentist|white|tooth
-Nose|breathing|flu|runny
-Eyes|tears|optician|blinking|eye
-Hand|fingers|greeting|warm|hands
-Thumb|finger|gripping|stubby|thumbs
-Knee|bending|proposal|bony|knees
-Beard|shaving|barber|scratchy
-Moustache|lip|barber|ticklish|mustache
-Hair|brushing|salon|silky
-Blood|donation|injury|red
-Muscle|lifting|gym|aching|muscles
-Tongue|licking|mouth|wet
-Stomach|digestion|dinnertime|rumbling|belly, tummy
-Sneeze|germs|illness|sudden|sneezing
-Bandage|healing|hospital|tight|plaster
-Medicine|dose|illness|nasty
-Injection|nerves|clinic|painful|shot, jab
-Snoring|annoying|night|loud|snore
-Yawn|contagious|classroom|sleepy|yawning
-Wrinkles|skin|grandparents|creased|wrinkle
-Freckles|skin|summer|dotted
+Heart|love|Valentine|red
+Brain|memory|school|clever
+Teeth|smile|dentist|white|tooth
+Nose|tissue|winter|runny
+Eyes|glasses|mirror|round|eye
+Ears|music|concert|soft|ear
+Hand|writing|greeting|warm|hands
+Foot|walking|beach|ticklish|feet
+Knee|bending|playground|bony|knees
+Beard|shaving|face|scratchy
+Moustache|shaving|face|hairy|mustache
+Hair|brush|salon|long
+Blood|vampire|hospital|red
+Muscle|weights|gym|strong|muscles
+Tongue|food|mouth|wet
+Stomach|ache|dinnertime|hungry|belly, tummy
+Sneeze|tissue|winter|loud|sneezing
+Bandage|cut|hospital|tight|plaster
+Medicine|spoon|illness|horrible
+Injection|needle|clinic|painful|shot, jab
+Snoring|sleeping|night|annoying|snore
+Yawn|tired|bedtime|long|yawning
+Wrinkles|skin|grandparents|old|wrinkle
 `;

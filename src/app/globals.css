@@ -87,6 +87,7 @@ ul, ol { list-style: none; }
 .home-panel .lede { margin-top: 6px; font-size: 1.125rem; line-height: 1.4; }
 .home-actions { display: grid; gap: 10px; }
 .home-online { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.home-online .btn { padding-inline: 8px; }
 
 /* Screen shell */
 .screen { min-height: 100dvh; display: flex; flex-direction: column; background: var(--ground); color: var(--ink); padding-inline: max(var(--gutter), calc((100vw - 34rem) / 2)); }
@@ -96,6 +97,8 @@ ul, ol { list-style: none; }
 .screen-status { color: var(--quiet); font-weight: 600; font-variant-numeric: tabular-nums; }
 .screen-body { flex: 1; padding: 22px 0 28px; display: flex; flex-direction: column; gap: 30px; }
 .screen-body.is-centered { justify-content: center; align-items: center; text-align: center; gap: 20px; }
+.screen-body:has(.stepper) { gap: 22px; padding-top: 12px; }
+.screen-body:has(.stepper) > .choices label { min-height: 54px; padding: 7px 0; }
 .screen-actions { position: sticky; bottom: 0; z-index: 5; display: grid; gap: 10px; padding: 12px 0 max(20px, env(safe-area-inset-bottom)); background: var(--ground); }
 .section { display: grid; gap: 14px; }
 
@@ -182,7 +185,7 @@ select.input { appearance: none; padding-right: 42px; background-image: url("dat
 .role-line { margin-top: 16px; font-size: 1.375rem; font-weight: 700; line-height: 1.2; }
 .role-word { width: 100%; min-height: 190px; margin: 18px 0; padding: 22px 14px; display: grid; align-content: center; gap: 10px; border-radius: 26px; background: var(--guava); color: var(--plum); animation: open .55s var(--ease); }
 .role-word p:not(.big) { font-weight: 600; }
-.role-help { max-width: 34ch; color: var(--quiet); text-wrap: pretty; min-height: 4.4em; }
+.role-help { max-width: 34ch; color: var(--quiet); text-wrap: pretty; min-height: 2.9em; }
 
 /* Speaking */
 .queue { display: flex; gap: 4px; margin-inline: calc(var(--gutter) * -1); padding: 12px var(--gutter) 4px; overflow-x: auto; scrollbar-width: none; }
@@ -208,10 +211,10 @@ select.input { appearance: none; padding-right: 42px; background-image: url("dat
 
 /* One phone */
 .stepper { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.stepper button { flex: none; width: 68px; height: 68px; display: grid; place-items: center; border: 0; border-radius: 24px; background: var(--action); color: var(--on-action); transition: transform .15s var(--ease), opacity .15s; }
+.stepper button { flex: none; width: 60px; height: 60px; display: grid; place-items: center; border: 0; border-radius: 20px; background: var(--action); color: var(--on-action); transition: transform .15s var(--ease), opacity .15s; }
 .stepper button:active:not(:disabled) { transform: scale(.94); }
 .stepper button:disabled { opacity: .3; }
-.stepper output { font-family: var(--font-display), sans-serif; font-size: min(30vw, 7.5rem, 18dvh); line-height: 1; font-variant-numeric: tabular-nums; }
+.stepper output { font-family: var(--font-display), sans-serif; font-size: min(20vw, 5.25rem, 13dvh); line-height: .9; font-variant-numeric: tabular-nums; }
 .heads { width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 0; }
 .heads .person { width: 16.6%; max-width: 72px; animation: settle .45s var(--ease); }
 .seats button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 128px; padding: 10px 6px 6px; }
@@ -267,13 +270,19 @@ select.input { appearance: none; padding-right: 42px; background-image: url("dat
 .error { padding: 12px 16px; border: 2px solid var(--alarm); border-radius: 16px; color: var(--alarm); font-weight: 600; }
 .toast { position: fixed; left: 50%; bottom: 104px; z-index: 20; width: max-content; max-width: calc(100vw - 44px); translate: -50% 0; padding: 12px 18px; border-radius: 14px; background: var(--ink); color: var(--ground); font-weight: 600; text-align: center; animation: settle .3s var(--ease); }
 
-@media (min-width: 760px) {
-  .home-panel { grid-template-columns: 1fr minmax(300px, 380px); align-items: end; gap: 24px 56px; padding: 32px max(40px, 4vw) 40px; }
+@media (min-width: 900px) {
+  .home-panel { grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); align-items: end; gap: 24px 40px; padding: 32px max(40px, 4vw) 40px; }
   .crowd-line { left: max(40px, 4vw); bottom: 22px; }
-  .home-name { font-size: min(15vw, 11rem); }
+  .home-name { font-size: min(12vw, 11rem); }
+}
+@media (max-height: 700px) {
+  .role-word { min-height: 160px; margin: 14px 0; }
+  .facts { margin-top: 18px; }
+  .result-cast { margin-bottom: 16px; }
+  .unmasked { width: min(100%, 18dvh, 158px); }
 }
 @media (max-height: 640px) {
-  .crowd { min-height: 220px; }
+  .crowd { min-height: min(220px, 34dvh); }
   .crowd-line { opacity: 0; }
   .screen-top { padding-top: max(4px, env(safe-area-inset-top)); }
   .screen-body { padding: 10px 0 16px; gap: 18px; }
@@ -283,7 +292,36 @@ select.input { appearance: none; padding-right: 42px; background-image: url("dat
   .speaker { gap: 6px; }
   .speaker > .person, .role-person { width: 13dvh; }
   .speaker .big { font-size: min(13vw, 3rem); }
-  .role-word { min-height: 150px; margin: 12px 0; padding: 14px; }
+  .role-word { min-height: 0; margin: 10px 0; padding: 14px; gap: 6px; }
+  .role-help { min-height: 0; }
+  .result .title { font-size: 1.875rem; }
+  .screen-body:has(.stepper) { gap: 14px; }
+  .screen-body:has(.stepper) .title { font-size: 1.875rem; }
+  .stepper button { width: 52px; height: 52px; }
+  .screen-body:has(.stepper) > .choices label { min-height: 48px; padding: 4px 0; }
+  .seats { grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); }
+}
+@media (max-height: 520px) {
+  .home-panel { gap: 12px; padding-block: 14px max(14px, env(safe-area-inset-bottom)); }
+  .home-panel .lede { display: none; }
+  .home-name { font-size: min(18vw, 24dvh); }
+  .home .btn { min-height: 50px; }
+  .seats button { min-height: 96px; }
+  .seats .person { width: 40px; }
+}
+/* A phone on its side: pictures step aside so the words always fit. */
+@media (max-height: 460px) and (orientation: landscape) {
+  .crowd { min-height: 0; }
+  .home-panel { align-items: center; }
+  .screen-top { min-height: 40px; }
+  .screen-body { padding-block: 4px 8px; }
+  .screen-actions { grid-auto-flow: column; grid-auto-columns: 1fr; }
+  .role-person, .screen-body > .heads, .speaker > .person { display: none; }
+  .role-line { margin-top: 0; font-size: 1.125rem; }
+  .role-word .big { font-size: min(9vw, 3rem); }
+  .unmasked { width: 64px; margin-bottom: 4px; }
+  .result-cast { margin-bottom: 8px; }
+  .seats { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
 }
 
 @keyframes settle { from { transform: scale(.82) rotate(var(--tilt, 0deg)); } }
